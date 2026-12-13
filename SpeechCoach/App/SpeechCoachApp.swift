@@ -7,6 +7,6 @@ struct SpeechCoachApp: App {
         WindowGroup {
             RootTabView()
         }
-        .modelContainer(for: [UserProfile.self, LessonNode.self, PracticeSession.self])
+        .modelContainer(for: [UserProfile.self, LessonNode.self, PracticeSession.self, NotecardDeck.self])
     }
 }

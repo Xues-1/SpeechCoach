@@ -65,11 +65,11 @@ struct RootTabView: View {
             }
 
             Tab(AppTab.notecards.title, systemImage: AppTab.notecards.systemImage, value: AppTab.notecards) {
-                TabPlaceholderView(tab: .notecards)
+                NotecardsView()
             }
 
             Tab(AppTab.progress.title, systemImage: AppTab.progress.systemImage, value: AppTab.progress) {
-                TabPlaceholderView(tab: .progress, onOpenSettings: {
+                ProgressDashboardView(onOpenSettings: {
                     showSettings = true
                 })
             }
@@ -96,67 +96,6 @@ struct RootTabView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
-    }
-}
-
-private struct TabPlaceholderView: View {
-    let tab: AppTab
-    var onOpenSettings: (() -> Void)? = nil
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                GlassContainer(spacing: DS.Spacing.md) {
-                    TabPlaceholderCard(tab: tab)
-                        .padding(DS.Spacing.md)
-                }
-            }
-            .background(DS.Colors.surfaceBackground)
-            .navigationTitle(tab.title)
-            .toolbar {
-                if let onOpenSettings {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            onOpenSettings()
-                        } label: {
-                            Image(systemName: "gearshape.fill")
-                        }
-                        .accessibilityLabel("Settings")
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct TabPlaceholderCard: View {
-    let tab: AppTab
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            HStack(spacing: DS.Spacing.sm) {
-                Image(systemName: tab.systemImage)
-                    .font(.title2)
-                    .foregroundStyle(DS.Colors.accent)
-                    .frame(width: DS.Metrics.minTouchTarget, height: DS.Metrics.minTouchTarget)
-                    .glassCapsule()
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    Text(tab.title)
-                        .font(DS.Typography.title2)
-                    Text("Ready for Next Phase")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Text(tab.subtitle)
-                .font(DS.Typography.body)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DS.Spacing.lg)
-        .glassSurface()
     }
 }
 
