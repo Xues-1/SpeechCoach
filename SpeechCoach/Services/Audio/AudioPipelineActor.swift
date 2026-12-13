@@ -94,14 +94,18 @@ private struct UncheckedBufferBox: @unchecked Sendable {
     let buffer: AVAudioPCMBuffer
 }
 
+private struct UncheckedRequestBox: @unchecked Sendable {
+    let request: SFSpeechAudioBufferRecognitionRequest
+}
+
 // MARK: - Lock-Guarded Real-Time Audio Tap Bridge
 
 /// Bridges the real-time `AVAudioEngine` render thread to `SFSpeechRecognizer`,
 /// a serial `AVAudioFile` writer queue, and `AudioPipelineActor` without data races.
 private final class AudioTapBridge: @unchecked Sendable {
-    private struct State: @unchecked Sendable {
+    private struct State: Sendable {
         var isActive: Bool = false
-        var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+        var recognitionRequestBox: UncheckedRequestBox?
         var frameContinuation: AsyncStream<AudioFramePacket>.Continuation?
     }
 
@@ -114,32 +118,34 @@ private final class AudioTapBridge: @unchecked Sendable {
         recognitionRequest: SFSpeechAudioBufferRecognitionRequest?,
         frameContinuation: AsyncStream<AudioFramePacket>.Continuation
     ) {
+        let box = recognitionRequest.map { UncheckedRequestBox(request: $0) }
         fileWriterQueue.sync {
             self.audioFile = audioFile
         }
         lock.withLock { state in
             state.isActive = true
-            state.recognitionRequest = recognitionRequest
+            state.recognitionRequestBox = box
             state.frameContinuation = frameContinuation
         }
     }
 
     func swapRecognitionRequest(_ newRequest: SFSpeechAudioBufferRecognitionRequest?) {
+        let box = newRequest.map { UncheckedRequestBox(request: $0) }
         lock.withLock { state in
-            state.recognitionRequest = newRequest
+            state.recognitionRequestBox = box
         }
     }
 
     /// Processes a single render-thread `AVAudioPCMBuffer`.
     /// Never performs disk I/O directly on the audio render thread.
     func handleTapBuffer(_ buffer: AVAudioPCMBuffer) {
-        let (isActive, request, continuation) = lock.withLock { state in
-            (state.isActive, state.recognitionRequest, state.frameContinuation)
+        let (isActive, requestBox, continuation) = lock.withLock { state in
+            (state.isActive, state.recognitionRequestBox, state.frameContinuation)
         }
         guard isActive, buffer.frameLength > 0 else { return }
 
         // 1. Feed live speech recognition request.
-        request?.append(buffer)
+        requestBox?.request.append(buffer)
 
         // 2. Copy PCM buffer and dispatch `.m4a` write onto the serial writer queue.
         if let bufferCopy = Self.copyPCMBuffer(buffer) {
@@ -174,7 +180,7 @@ private final class AudioTapBridge: @unchecked Sendable {
     func closeFileAndStop() {
         let continuation = lock.withLock { state -> AsyncStream<AudioFramePacket>.Continuation? in
             state.isActive = false
-            state.recognitionRequest = nil
+            state.recognitionRequestBox = nil
             let cont = state.frameContinuation
             state.frameContinuation = nil
             return cont

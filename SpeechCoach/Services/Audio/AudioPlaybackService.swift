@@ -30,11 +30,6 @@ final class AudioPlaybackService: NSObject, AVAudioPlayerDelegate {
     private var progressTask: Task<Void, Never>?
     private var clipStopTask: Task<Void, Never>?
 
-    deinit {
-        progressTask?.cancel()
-        clipStopTask?.cancel()
-    }
-
     // MARK: - Recording File Locations
 
     nonisolated static func recordingsDirectory() throws -> URL {
