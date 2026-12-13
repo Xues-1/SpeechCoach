@@ -448,7 +448,7 @@ struct NotecardsView: View {
         }
 
         let config = AudioSessionConfiguration(
-            activeMetrics: [.pace, .fillers, .intonation],
+            activeMetrics: [.pace, .eloquence, .intonation],
             customFillerWords: currentProfile?.customFillerWords ?? [],
             recordAudio: true
         )
