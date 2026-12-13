@@ -128,8 +128,7 @@ struct OnboardingFlowView: View {
                     .padding(.horizontal, DS.Spacing.md)
                     .padding(.bottom, DS.Spacing.md)
             }
-            .background(AtmosphericBackground())
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .hapticSelection(trigger: profile.context)
             .hapticSelection(trigger: profile.selectedTrack)
@@ -483,7 +482,7 @@ struct OnboardingFlowView: View {
                 Spacer()
                 Text(String(format: "0:%02d", recorder.remainingSeconds))
                     .font(DS.Typography.hudTimer)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Colors.inkPrimary)
                     .singleLinePill()
                     .padding(.horizontal, DS.Spacing.md)
                     .padding(.vertical, DS.Spacing.xs)
@@ -493,51 +492,40 @@ struct OnboardingFlowView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text("BASELINE PROMPT")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(DS.Colors.cobalt)
+                    .foregroundStyle(DS.Colors.accent)
                 Text("Tell us about something you are working on or excited to learn this month, and why it matters to you.")
                     .font(DS.Typography.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Colors.inkPrimary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             ZStack {
                 Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [DS.Colors.accent.opacity(recorder.phase == .recording ? 0.30 : 0.14), Color.clear],
-                            center: .center,
-                            startRadius: 10,
-                            endRadius: 68
-                        )
-                    )
-                    .frame(width: 132, height: 132)
-
-                Circle()
-                    .stroke(Color.white.opacity(0.12), lineWidth: 6)
+                    .stroke(DS.Colors.subtleBorder, lineWidth: 6)
                     .frame(width: 96, height: 96)
 
                 Circle()
                     .trim(from: 0, to: recorder.progress)
-                    .stroke(DS.Colors.accentGradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .stroke(DS.Colors.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .frame(width: 96, height: 96)
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.15), value: recorder.progress)
 
                 Circle()
-                    .fill(DS.Colors.accent.opacity(0.28 + Double(recorder.metrics.normalizedLevel) * 0.45))
+                    .fill(DS.Colors.accent.opacity(0.15 + Double(recorder.metrics.normalizedLevel) * 0.35))
                     .frame(width: 70 + CGFloat(recorder.metrics.normalizedLevel) * 14, height: 70 + CGFloat(recorder.metrics.normalizedLevel) * 14)
                     .animation(.easeOut(duration: 0.1), value: recorder.metrics.normalizedLevel)
 
                 Image(systemName: recorder.phase == .recording ? "stop.fill" : "mic.fill")
                     .font(.title2)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Colors.accent)
             }
             .padding(.vertical, DS.Spacing.xs)
 
             if recorder.phase == .processing {
                 ProgressView("Analyzing your Day 1 baseline...")
-                    .tint(.white)
-                    .foregroundStyle(.white)
+                    .tint(DS.Colors.accent)
+                    .foregroundStyle(DS.Colors.inkSecondary)
             } else {
                 Button {
                     Task {
@@ -562,11 +550,7 @@ struct OnboardingFlowView: View {
             }
         }
         .padding(DS.Spacing.lg)
-        .background(DS.Colors.studioSurface, in: RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
-        )
+        .glassSurface()
         .onChange(of: recorder.phase) { _, newPhase in
             if newPhase == .completed {
                 persistBaselineIfNeeded()
@@ -622,7 +606,7 @@ struct OnboardingFlowView: View {
             switch recorder.metrics.paceState {
             case .optimal: return DS.Colors.optimalGreen
             case .fast, .spike: return DS.Colors.warningAmber
-            default: return Color.white.opacity(0.6)
+            default: return DS.Colors.inkSecondary
             }
         }()
 
@@ -632,7 +616,7 @@ struct OnboardingFlowView: View {
                 .frame(width: 8, height: 8)
             Text(recorder.metrics.isCalibrating ? "Calibrating..." : "\(wpm) WPM")
                 .font(DS.Typography.hudTimer)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Colors.inkPrimary)
                 .singleLinePill()
         }
         .padding(.horizontal, DS.Spacing.sm)

@@ -63,19 +63,8 @@ struct WaveformRingView: View {
             let level = Double(metrics.normalizedLevel)
 
             ZStack {
-                // Soft radial backdrop bloom behind the pitch ring
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [activeTint.opacity(isRecording ? 0.24 : 0.10), Color.clear],
-                            center: .center,
-                            startRadius: 12,
-                            endRadius: 86
-                        )
-                    )
-                    .frame(width: 172, height: 172)
-
                 // Multi-strand sine ribbons across horizontal centerline
+                Canvas { context, size in
                 Canvas { context, size in
                     drawSineRibbons(
                         in: &context,
@@ -96,12 +85,12 @@ struct WaveformRingView: View {
                 VStack(spacing: 2) {
                     Text(centerLabel)
                         .font(DS.Typography.hudMetric)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Colors.inkPrimary)
                         .singleLinePill()
                         .contentTransition(.numericText())
                     Text(centerSubLabel)
                         .font(DS.Typography.caption.weight(.medium))
-                        .foregroundStyle(activeTint.opacity(0.95))
+                        .foregroundStyle(activeTint)
                         .singleLinePill()
                 }
                 .frame(width: 118, height: 52)
@@ -148,16 +137,9 @@ struct WaveformRingView: View {
                 }
             }
 
-            // Soft glow pass
             context.stroke(
                 path,
-                with: .color(activeTint.opacity(strand.opacity * 0.28)),
-                lineWidth: strand.lineWidth * 2.8
-            )
-            // Crisp core pass
-            context.stroke(
-                path,
-                with: .color(activeTint.opacity(strand.opacity)),
+                with: .color(activeTint.opacity(strand.opacity * (isRecording ? 0.85 : 0.45))),
                 lineWidth: strand.lineWidth
             )
         }
@@ -211,7 +193,7 @@ struct WaveformRingView: View {
                 endAngle: endAngle,
                 clockwise: false
             )
-            context.stroke(arc, with: .color(.white.opacity(0.7)), lineWidth: 2)
+            context.stroke(arc, with: .color(activeTint.opacity(0.65)), lineWidth: 2)
         }
     }
 

@@ -19,6 +19,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "app.radish7547.citrine9441"
         INFOPLIST_KEY_CFBundleDisplayName: "SpeechCoach"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
     info:
       path: SpeechCoach/Info.plist
       properties:

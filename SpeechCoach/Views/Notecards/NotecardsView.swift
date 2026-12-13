@@ -180,26 +180,31 @@ struct NotecardsView: View {
                     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                         Text("Quick-Start AI Outlines")
                             .font(DS.Typography.headline)
+                            .foregroundStyle(DS.Colors.inkPrimary)
 
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: DS.Spacing.sm)], spacing: DS.Spacing.sm) {
+                        VStack(spacing: DS.Spacing.sm) {
                             ForEach(quickTopics, id: \.self) { topic in
                                 Button {
                                     prefilledTopic = topic
                                     showGeneratorSheet = true
                                 } label: {
-                                    HStack(spacing: DS.Spacing.xs) {
-                                        Image(systemName: "sparkles")
-                                            .font(.caption)
+                                    HStack(spacing: DS.Spacing.md) {
+                                        Image(systemName: "doc.text")
+                                            .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(DS.Colors.accent)
                                         Text(topic)
                                             .font(DS.Typography.subheadline.weight(.medium))
-                                            .lineLimit(1)
+                                            .foregroundStyle(DS.Colors.inkPrimary)
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(DS.Colors.inkSecondary)
                                     }
-                                    .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                                    .padding(.horizontal, DS.Spacing.sm)
+                                    .padding(.horizontal, DS.Spacing.md)
+                                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                                     .glassSurface(cornerRadius: DS.Metrics.pillCornerRadius, interactive: true)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(TactilePressButtonStyle())
                             }
                         }
                     }
@@ -292,7 +297,7 @@ struct NotecardsView: View {
                 } label: {
                     Image(systemName: "square.and.pencil")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(DS.Colors.inkPrimary)
                         .frame(width: DS.Metrics.minTouchTarget, height: DS.Metrics.minTouchTarget)
                 }
                 .accessibilityLabel("Edit Deck")
@@ -301,7 +306,7 @@ struct NotecardsView: View {
 
                 Text("\(min(currentCardIndex + 1, max(1, deck.cards.count))) of \(deck.cards.count)")
                     .font(DS.Typography.hudTimer)
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(DS.Colors.inkSecondary)
 
                 Spacer()
 
@@ -320,7 +325,7 @@ struct NotecardsView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(DS.Colors.inkPrimary)
                         .frame(width: DS.Metrics.minTouchTarget, height: DS.Metrics.minTouchTarget)
                 }
                 .accessibilityLabel("Deck Options")
@@ -350,7 +355,7 @@ struct NotecardsView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<deck.cards.count, id: \.self) { idx in
                         Capsule()
-                            .fill(idx == currentCardIndex ? DS.Colors.cobalt : Color.white.opacity(0.22))
+                            .fill(idx == currentCardIndex ? DS.Colors.accent : DS.Colors.subtleBorder)
                             .frame(width: idx == currentCardIndex ? 16 : 6, height: 6)
                             .animation(DS.Motion.snappy, value: currentCardIndex)
                     }
@@ -368,22 +373,7 @@ struct NotecardsView: View {
             .padding(.bottom, DS.Spacing.sm)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            LinearGradient(
-                colors: [
-                    DS.Colors.canvasMid,
-                    DS.Colors.accent.opacity(0.22),
-                    DS.Colors.studioSurface
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
-        )
+        .glassSurface()
     }
 
     // MARK: - Integrated Rehearsal Bar
@@ -599,25 +589,23 @@ private struct SpotlightCueCard: View {
                     if isSpotlight {
                         Image(systemName: "arrowtriangle.right.fill")
                             .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.9))
+                            .foregroundStyle(DS.Colors.accent)
                     }
 
                     Text(line)
                         .font(isSpotlight ? .title3.weight(.semibold) : .body.weight(.medium))
-                        .foregroundStyle(isSpotlight ? .white : .white.opacity(idx < clampedIndex ? 0.35 : 0.55))
+                        .foregroundStyle(isSpotlight ? DS.Colors.inkPrimary : DS.Colors.inkSecondary.opacity(idx < clampedIndex ? 0.55 : 0.85))
                         .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if isSpotlight {
-                        Image(systemName: "arrowtriangle.left.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.9))
-                    }
                 }
                 .padding(.vertical, isSpotlight ? DS.Spacing.md : DS.Spacing.xs)
                 .padding(.horizontal, DS.Spacing.md)
                 .background(
-                    isSpotlight ? Color.white.opacity(0.14) : Color.clear,
+                    isSpotlight ? DS.Colors.accent.opacity(0.10) : Color.clear,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(isSpotlight ? DS.Colors.accent.opacity(0.28) : Color.clear, lineWidth: 1)
                 )
             }
 
@@ -626,7 +614,7 @@ private struct SpotlightCueCard: View {
             if activeLines.count > 1 {
                 Text("Tap card to advance spotlight • Swipe for next card")
                     .font(DS.Typography.caption)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(DS.Colors.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         }
@@ -670,7 +658,7 @@ private struct SineWaveformFooter: View {
 
                     canvas.stroke(
                         path,
-                        with: .color(.white.opacity(strand == 0 ? 0.85 : 0.35)),
+                        with: .color(DS.Colors.accent.opacity(strand == 0 ? 0.65 : 0.25)),
                         lineWidth: strand == 0 ? 1.8 : 1.0
                     )
                 }
@@ -884,8 +872,7 @@ private struct RehearsalSummarySheet: View {
                 }
             }
             .padding(DS.Spacing.lg)
-            .background(AtmosphericBackground())
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle("Rehearsal Complete")
             .navigationBarTitleDisplayMode(.inline)
         }

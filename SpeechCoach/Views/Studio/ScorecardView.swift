@@ -46,8 +46,7 @@ struct ScorecardView: View {
                     .padding(DS.Spacing.md)
                 }
             }
-            .background(AtmosphericBackground(tint: scoreTint, intensity: 0.22))
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle(drillTitle)
             .navigationBarTitleDisplayMode(.inline)
             .hapticSuccess(trigger: hasRevealedPassingScore)
@@ -85,41 +84,26 @@ struct ScorecardView: View {
         VStack(spacing: DS.Spacing.md) {
             ZStack {
                 Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [scoreTint.opacity(0.22), Color.clear],
-                            center: .center,
-                            startRadius: 24,
-                            endRadius: 96
-                        )
-                    )
-                    .frame(width: 184, height: 184)
-
-                Circle()
-                    .stroke(Color.white.opacity(0.10), lineWidth: 14)
+                    .stroke(DS.Colors.subtleBorder, lineWidth: 14)
 
                 Circle()
                     .trim(from: 0, to: animatedScoreProgress)
                     .stroke(
-                        AngularGradient(
-                            colors: [scoreTint.opacity(0.75), scoreTint, .white.opacity(0.85), scoreTint],
-                            center: .center
-                        ),
+                        scoreTint,
                         style: StrokeStyle(lineWidth: 14, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: scoreTint.opacity(0.42), radius: 10)
 
                 VStack(spacing: 2) {
                     Text("\(result.compositeScore)")
                         .font(DS.Typography.heroScore)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Colors.inkPrimary)
                     Text(result.compositeScore >= 90 ? "Mastery" : (result.compositeScore >= 75 ? "Passing" : "Keep Going"))
                         .font(DS.Typography.caption.weight(.semibold))
                         .foregroundStyle(scoreTint)
                 }
             }
-            .frame(width: 152, height: 152)
+            .frame(width: 148, height: 148)
 
             HStack(spacing: DS.Spacing.sm) {
                 Label("+\(xpEarned) XP", systemImage: "star.fill")
@@ -286,16 +270,10 @@ struct ScorecardView: View {
                     let fillRatio = CGFloat(count) / CGFloat(maxCount)
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color.white.opacity(0.08))
+                            .fill(DS.Colors.subtleBorder.opacity(0.6))
 
                         Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [DS.Colors.warningAmber, DS.Colors.warningAmber.opacity(0.65)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
+                            .fill(DS.Colors.warningAmber.opacity(0.85))
                             .frame(width: max(28, geo.size.width * fillRatio))
 
                         HStack {
@@ -422,24 +400,23 @@ struct ScorecardView: View {
         } label: {
             Text(word.text)
                 .font(DS.Typography.subheadline.weight(word.flags.isEmpty ? .regular : .semibold))
-                .foregroundStyle(isActive ? .white : (chipTint ?? .primary))
+                .foregroundStyle(isActive ? .white : (chipTint ?? DS.Colors.inkPrimary))
                 .padding(.horizontal, 9)
                 .padding(.vertical, 6)
                 .frame(minHeight: 34)
                 .background(
                     isActive
-                        ? AnyShapeStyle(DS.Colors.accentGradient)
-                        : AnyShapeStyle(chipTint?.opacity(0.18) ?? Color.white.opacity(0.06)),
+                        ? DS.Colors.accent
+                        : (chipTint?.opacity(0.14) ?? DS.Colors.cardElevatedFill),
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(
-                            isActive ? Color.white.opacity(0.45) : (chipTint?.opacity(0.35) ?? Color.white.opacity(0.08)),
+                            isActive ? DS.Colors.accent : (chipTint?.opacity(0.35) ?? DS.Colors.subtleBorder),
                             lineWidth: 0.75
                         )
                 )
-                .shadow(color: isActive ? DS.Colors.accent.opacity(0.45) : .clear, radius: 6)
         }
         .buttonStyle(TactilePressButtonStyle())
     }
@@ -468,7 +445,7 @@ struct ScorecardView: View {
     private var modelRevisionCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             HStack {
-                Label("Coach Summary & Upgrade Script", systemImage: "sparkles")
+                Label("Coach Summary & Upgrade Script", systemImage: "text.quote")
                     .font(DS.Typography.headline)
                     .foregroundStyle(DS.Colors.accent)
                 Spacer()

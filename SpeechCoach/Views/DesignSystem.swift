@@ -1,77 +1,71 @@
 import SwiftUI
 
-/// Shared design tokens, atmospheric obsidian surfaces, haptics, and iOS 26 Liquid Glass helpers for SpeechCoach.
+/// Shared design tokens, Apple-native Light Mode surfaces, haptics, and iOS 26 helpers for SpeechCoach.
 enum DS {
 
     // MARK: - Colors
     enum Colors {
-        /// Deep obsidian base canvas (`#070911`).
-        static let canvasBase = Color(red: 0.027, green: 0.035, blue: 0.067)
-        /// Midnight indigo upper canvas (`#0C1120`).
-        static let canvasMid = Color(red: 0.047, green: 0.067, blue: 0.125)
-        /// Cinema-calm studio obsidian (`#05070D`).
-        static let studioSurface = Color(red: 0.020, green: 0.027, blue: 0.051)
-
-        /// Primary adaptive screen background (obsidian canvas).
+        /// Warm Alabaster canvas (`#F6F6F4`).
+        static let canvasBase = Color(red: 0.965, green: 0.965, blue: 0.957)
+        /// Pure white elevated card surface (`#FFFFFF`).
+        static let surfaceElevated = Color.white
+        /// Primary screen background.
         static let surfaceBackground = canvasBase
-        /// Elevated card surface for fallback/non-glass containers.
-        static let surfaceElevated = Color(red: 0.075, green: 0.095, blue: 0.155)
-        /// Translucent dark-indigo glass fill.
-        static let cardFill = Color.white.opacity(0.055)
-        /// Higher-contrast translucent card fill.
-        static let cardElevatedFill = Color.white.opacity(0.09)
-        /// Subtle hairline border for fallback materials.
-        static let subtleBorder = Color.white.opacity(0.11)
+        /// Studio canvas background (matches Warm Alabaster).
+        static let studioSurface = canvasBase
+        /// Clean white card fill.
+        static let cardFill = Color.white
+        /// Subtle cool-gray inner surface (`#F9FAFB`).
+        static let cardElevatedFill = Color(red: 0.976, green: 0.980, blue: 0.984)
+        /// Crisp 1pt hairline border (`#E5E7EB`).
+        static let subtleBorder = Color(red: 0.898, green: 0.906, blue: 0.922)
 
-        /// Primary Electric Indigo (`#5468FF`).
-        static let accent = Color(red: 0.33, green: 0.41, blue: 1.0)
-        /// Secondary Luminous Cobalt (`#3399FF`).
-        static let cobalt = Color(red: 0.20, green: 0.60, blue: 1.0)
+        /// Charcoal Ink primary text (`#111827`).
+        static let inkPrimary = Color(red: 0.067, green: 0.094, blue: 0.153)
+        /// Slate secondary text (`#6B7280`).
+        static let inkSecondary = Color(red: 0.420, green: 0.447, blue: 0.502)
 
-        /// Live pace optimal state (`#22D186`).
-        static let optimalGreen = Color(red: 0.13, green: 0.82, blue: 0.53)
-        /// Live pace caution state (`#F7A623`).
-        static let warningAmber = Color(red: 0.97, green: 0.65, blue: 0.14)
-        /// Alert / priority fix highlight (`#F25259`).
-        static let alertRed = Color(red: 0.95, green: 0.32, blue: 0.35)
-        /// Mastery Gold (`#F5C43D`).
-        static let masteryGold = Color(red: 0.96, green: 0.77, blue: 0.24)
+        /// Primary Deep Ocean Teal (`#0D7C72`).
+        static let accent = Color(red: 0.051, green: 0.486, blue: 0.447)
+        /// Secondary Ocean Teal complement (`#0F766E`).
+        static let cobalt = Color(red: 0.059, green: 0.463, blue: 0.431)
 
+        /// Live pace optimal state (`#16A34A`).
+        static let optimalGreen = Color(red: 0.086, green: 0.639, blue: 0.290)
+        /// Live pace caution state (`#D97706`).
+        static let warningAmber = Color(red: 0.851, green: 0.467, blue: 0.024)
+        /// Alert / priority fix highlight (`#DC2626`).
+        static let alertRed = Color(red: 0.863, green: 0.149, blue: 0.149)
+        /// Mastery Gold (`#CA8A04`).
+        static let masteryGold = Color(red: 0.792, green: 0.541, blue: 0.016)
+
+        // Solid fills (no neon gradients) preserved under existing token names
         static let accentGradient = LinearGradient(
-            colors: [accent, cobalt],
+            colors: [accent, accent],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
 
         static let goldGradient = LinearGradient(
-            colors: [
-                Color(red: 1.0, green: 0.86, blue: 0.40),
-                Color(red: 0.88, green: 0.62, blue: 0.14)
-            ],
+            colors: [masteryGold, masteryGold],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
 
         static let alertGradient = LinearGradient(
-            colors: [
-                alertRed,
-                Color(red: 0.84, green: 0.20, blue: 0.28)
-            ],
+            colors: [alertRed, alertRed],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
 
         static let optimalGradient = LinearGradient(
-            colors: [
-                optimalGreen,
-                Color(red: 0.08, green: 0.68, blue: 0.45)
-            ],
+            colors: [optimalGreen, optimalGreen],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
 
         static let specularBorder = LinearGradient(
-            colors: [Color.white.opacity(0.16), Color.white.opacity(0.04)],
+            colors: [subtleBorder, subtleBorder],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -107,48 +101,34 @@ enum DS {
     enum Metrics {
         /// Apple HIG minimum 44pt touch target.
         static let minTouchTarget: CGFloat = 44
-        static let cardCornerRadius: CGFloat = 22
-        static let pillCornerRadius: CGFloat = 16
+        static let cardCornerRadius: CGFloat = 20
+        static let pillCornerRadius: CGFloat = 14
     }
 
     // MARK: - Motion
     enum Motion {
-        static let snappy: Animation = .snappy(duration: 0.32, extraBounce: 0.08)
-        static let smooth: Animation = .smooth(duration: 0.42)
-        static let bouncy: Animation = .bouncy(duration: 0.48, extraBounce: 0.18)
+        static let snappy: Animation = .snappy(duration: 0.30, extraBounce: 0.06)
+        static let smooth: Animation = .smooth(duration: 0.38)
+        static let bouncy: Animation = .bouncy(duration: 0.44, extraBounce: 0.14)
     }
 }
 
-// MARK: - Atmospheric Backdrop
+// MARK: - Canvas Background
 
-/// Deep obsidian-to-midnight canvas with a subtle top-centered ambient radial glow.
+/// Clean Warm Alabaster `#F6F6F4` canvas background.
 struct AtmosphericBackground: View {
     var tint: Color = DS.Colors.accent
-    var intensity: Double = 0.20
+    var intensity: Double = 0.0
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [DS.Colors.canvasMid, DS.Colors.canvasBase],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            RadialGradient(
-                colors: [tint.opacity(intensity), Color.clear],
-                center: UnitPoint(x: 0.5, y: 0.06),
-                startRadius: 12,
-                endRadius: 360
-            )
-            .animation(DS.Motion.smooth, value: tint)
-        }
-        .ignoresSafeArea()
+        DS.Colors.surfaceBackground
+            .ignoresSafeArea()
     }
 }
 
-// MARK: - Liquid Glass Helpers
+// MARK: - Surface & Pill Helpers
 
-/// Wraps `GlassEffectContainer` on iOS 26+ with a transparent fallback on older systems.
+/// Preserves container grouping without dark-glass artifacts.
 struct GlassContainer<Content: View>: View {
     private let spacing: CGFloat?
     private let content: Content
@@ -159,13 +139,7 @@ struct GlassContainer<Content: View>: View {
     }
 
     var body: some View {
-        if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: spacing) {
-                content
-            }
-        } else {
-            content
-        }
+        content
     }
 }
 
@@ -176,37 +150,22 @@ private struct GlassSurfaceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(iOS 26, *) {
-            if interactive {
-                content
-                    .background(surfaceFill, in: shape)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: cornerRadius))
-                    .overlay(shape.strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-            } else {
-                content
-                    .background(surfaceFill, in: shape)
-                    .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
-                    .overlay(shape.strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-            }
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(surfaceFill, in: shape)
-                .overlay(shape.strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-        }
-    }
-
-    private var surfaceFill: AnyShapeStyle {
-        if let tint {
-            return AnyShapeStyle(
-                LinearGradient(
-                    colors: [tint.opacity(0.14), DS.Colors.cardFill],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+        content
+            .background(surfaceFill, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    tint?.opacity(0.24) ?? DS.Colors.subtleBorder,
+                    lineWidth: 1
                 )
             )
+            .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
+    }
+
+    private var surfaceFill: Color {
+        if let tint {
+            return Color.white.opacity(0.96).blended(with: tint, amount: 0.04)
         }
-        return AnyShapeStyle(DS.Colors.cardFill)
+        return DS.Colors.cardFill
     }
 }
 
@@ -214,24 +173,20 @@ private struct GlassCapsuleModifier: ViewModifier {
     let interactive: Bool
 
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            if interactive {
-                content
-                    .background(DS.Colors.cardFill, in: Capsule())
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .overlay(Capsule().strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-            } else {
-                content
-                    .background(DS.Colors.cardFill, in: Capsule())
-                    .glassEffect(.regular, in: .capsule)
-                    .overlay(Capsule().strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-            }
-        } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .background(DS.Colors.cardFill, in: Capsule())
-                .overlay(Capsule().strokeBorder(DS.Colors.specularBorder, lineWidth: 1))
-        }
+        content
+            .background(DS.Colors.cardFill, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(DS.Colors.subtleBorder, lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+    }
+}
+
+private extension Color {
+    func blended(with other: Color, amount: Double) -> Color {
+        // Subtle light-tint wash over pure white
+        return Color.white
     }
 }
 
@@ -242,28 +197,22 @@ struct TactilePressButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .opacity(configuration.isPressed ? 0.90 : 1.0)
             .animation(DS.Motion.snappy, value: configuration.isPressed)
     }
 }
 
 private struct PrimaryCapsuleFillModifier: ViewModifier {
     let gradient: LinearGradient
-    let glowColor: Color
 
     func body(content: Content) -> some View {
         content
             .background(gradient, in: Capsule())
-            .overlay(
-                Capsule()
-                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-            )
-            .shadow(color: glowColor.opacity(0.32), radius: 10, y: 4)
     }
 }
 
 extension View {
-    /// Applies iOS 26 Liquid Glass rounded-rect styling with specular hairline border and dark translucent fill.
+    /// Clean pure white `#FFFFFF` card with 1pt `#E5E7EB` hairline border and subtle shadow.
     func glassSurface(
         cornerRadius: CGFloat = DS.Metrics.cardCornerRadius,
         interactive: Bool = false,
@@ -272,7 +221,7 @@ extension View {
         modifier(GlassSurfaceModifier(cornerRadius: cornerRadius, interactive: interactive, tint: tint))
     }
 
-    /// Applies iOS 26 Liquid Glass capsule styling with specular hairline border.
+    /// Clean white capsule pill with 1pt `#E5E7EB` hairline border.
     func glassCapsule(interactive: Bool = false) -> some View {
         modifier(GlassCapsuleModifier(interactive: interactive))
     }
@@ -283,12 +232,12 @@ extension View {
             .fixedSize(horizontal: true, vertical: false)
     }
 
-    /// Applies gradient-lit primary CTA capsule styling with specular rim and subtle glow.
+    /// Applies solid high-contrast primary CTA capsule styling.
     func primaryCapsuleFill(
         _ gradient: LinearGradient = DS.Colors.accentGradient,
         glow: Color = DS.Colors.accent
     ) -> some View {
-        modifier(PrimaryCapsuleFillModifier(gradient: gradient, glowColor: glow))
+        modifier(PrimaryCapsuleFillModifier(gradient: gradient))
     }
 
     // MARK: - Haptic Helpers

@@ -82,51 +82,33 @@ struct PracticeStudioView: View {
         return [.pace, .pausing, .eloquence, .intonation, .articulation, .wordChoice]
     }
 
-    private var paceAmbientTint: Color {
-        guard isRecording else { return DS.Colors.accent }
-        switch liveMetrics.paceState {
-        case .optimal:
-            return DS.Colors.optimalGreen
-        case .fast, .spike:
-            return DS.Colors.warningAmber
-        case .slow, .calibrating, .silent:
-            return DS.Colors.cobalt
-        }
-    }
-
     var body: some View {
         NavigationStack {
-            ZStack {
-                AtmosphericBackground(
-                    tint: paceAmbientTint,
-                    intensity: isRecording ? 0.24 : 0.14
-                )
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: DS.Spacing.lg) {
+                    topHUDBar
 
-                ScrollView(showsIndicators: false) {
-                    GlassContainer(spacing: DS.Spacing.md) {
-                        VStack(spacing: DS.Spacing.lg) {
-                            topHUDBar
-
-                            if liveMetrics.isInterrupted {
-                                interruptionBanner
-                            }
-
-                            promptSection
-
-                            WaveformRingView(metrics: liveMetrics, isRecording: isRecording)
-
-                            if isRecording && !liveMetrics.liveTranscript.isEmpty {
-                                liveTranscriptStrip
-                            }
-
-                            controlsSection
-                        }
-                        .padding(.horizontal, DS.Spacing.md)
-                        .padding(.vertical, DS.Spacing.sm)
+                    if liveMetrics.isInterrupted {
+                        interruptionBanner
                     }
+
+                    promptSection
+
+                    WaveformRingView(metrics: liveMetrics, isRecording: isRecording)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+
+                    if isRecording && !liveMetrics.liveTranscript.isEmpty {
+                        liveTranscriptStrip
+                    }
+
+                    controlsSection
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, DS.Spacing.md)
+                .padding(.vertical, DS.Spacing.sm)
             }
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle(studioTitle)
             .navigationBarTitleDisplayMode(.inline)
             .hapticImpact(trigger: isRecording)
@@ -236,31 +218,35 @@ struct PracticeStudioView: View {
         VStack(spacing: DS.Spacing.sm) {
             HStack(spacing: DS.Spacing.sm) {
                 wpmPill
-                pauseFillerPill
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 timerPill
             }
 
-            HStack {
+            HStack(spacing: DS.Spacing.sm) {
                 gazeTogglePill
-                Spacer()
-                if let drill = activeDrill, shadowUpgradeText == nil {
+                Spacer(minLength: 8)
+                if isRecording {
+                    pauseFillerPill
+                } else if let drill = activeDrill, shadowUpgradeText == nil {
                     Label(drill.drillType.displayName, systemImage: drill.drillType.systemImage)
-                        .font(DS.Typography.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(DS.Typography.pillLabel)
+                        .foregroundStyle(DS.Colors.inkSecondary)
+                        .singleLinePill()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .glassCapsule()
                 } else if shadowUpgradeText != nil {
-                    Label("Shadowing Mode", systemImage: "sparkles")
-                        .font(DS.Typography.caption.weight(.semibold))
-                        .foregroundStyle(DS.Colors.cobalt)
+                    Label("Shadowing Mode", systemImage: "repeat")
+                        .font(DS.Typography.pillLabel)
+                        .foregroundStyle(DS.Colors.accent)
+                        .singleLinePill()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .glassCapsule()
                 }
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var wpmPill: some View {
@@ -295,7 +281,7 @@ struct PracticeStudioView: View {
 
             Text(isRecording && wpmValue > 0 ? "\(wpmValue) WPM" : "-- WPM")
                 .font(DS.Typography.hudMetric)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Colors.inkPrimary)
                 .singleLinePill()
 
             Text(label)
@@ -312,14 +298,14 @@ struct PracticeStudioView: View {
         let isSilent = liveMetrics.paceState == .silent
         return HStack(spacing: 8) {
             Circle()
-                .fill(isSilent && isRecording ? DS.Colors.optimalGreen : Color.white.opacity(0.25))
+                .fill(isSilent && isRecording ? DS.Colors.optimalGreen : DS.Colors.subtleBorder)
                 .frame(width: 8, height: 8)
                 .scaleEffect(isSilent && isRecording ? 1.25 : 1.0)
                 .animation(DS.Motion.snappy, value: isSilent)
 
             Text("\(liveMetrics.fillerCount) fillers")
                 .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(liveMetrics.fillerCount > 0 ? DS.Colors.warningAmber : .white.opacity(0.85))
+                .foregroundStyle(liveMetrics.fillerCount > 0 ? DS.Colors.warningAmber : DS.Colors.inkSecondary)
                 .singleLinePill()
         }
         .padding(.horizontal, 10)
@@ -332,7 +318,7 @@ struct PracticeStudioView: View {
         let target = formattedClock(TimeInterval(targetDurationSeconds))
         return Text("\(elapsed) / \(target)")
             .font(DS.Typography.hudTimer)
-            .foregroundStyle(.white.opacity(0.92))
+            .foregroundStyle(DS.Colors.inkPrimary)
             .singleLinePill()
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
@@ -363,7 +349,7 @@ struct PracticeStudioView: View {
             HStack(spacing: 6) {
                 Image(systemName: gazeMonitor.isEnabled ? "eye.fill" : "eye.slash")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(gazeMonitor.isEnabled ? tint : .white.opacity(0.75))
+                    .foregroundStyle(gazeMonitor.isEnabled ? tint : DS.Colors.inkSecondary)
 
                 if gazeMonitor.isEnabled {
                     Circle()
@@ -373,7 +359,7 @@ struct PracticeStudioView: View {
 
                 Text(gazeMonitor.statusLabel)
                     .font(DS.Typography.caption.weight(.medium))
-                    .foregroundStyle(gazeMonitor.isEnabled ? .white : .white.opacity(0.75))
+                    .foregroundStyle(gazeMonitor.isEnabled ? DS.Colors.inkPrimary : DS.Colors.inkSecondary)
                     .singleLinePill()
             }
             .padding(.horizontal, 12)
@@ -393,11 +379,11 @@ struct PracticeStudioView: View {
             } else if let drill = activeDrill, shadowUpgradeText == nil {
                 Text(drill.cueText)
                     .font(DS.Typography.subheadline)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(DS.Colors.inkSecondary)
             } else if shadowUpgradeText != nil {
                 Text("Read your upgraded version aloud, keeping pauses clean and endings grounded.")
                     .font(DS.Typography.subheadline)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(DS.Colors.inkSecondary)
             }
 
             if isSpotlightMode && promptLines.count > 1 {
@@ -415,7 +401,7 @@ struct PracticeStudioView: View {
         HStack(spacing: DS.Spacing.sm) {
             Text("Target:")
                 .font(DS.Typography.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(DS.Colors.inkSecondary)
 
             ForEach([60, 120, 180], id: \.self) { seconds in
                 let isSelected = freeformDurationSeconds == seconds
@@ -424,13 +410,18 @@ struct PracticeStudioView: View {
                 } label: {
                     Text(seconds == 60 ? "60s" : "\(seconds / 60)m")
                         .font(DS.Typography.caption.weight(.semibold))
-                        .foregroundStyle(isSelected ? .white : .white.opacity(0.75))
+                        .foregroundStyle(isSelected ? .white : DS.Colors.inkPrimary)
+                        .singleLinePill()
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .frame(minHeight: 36)
                         .background(
-                            isSelected ? DS.Colors.accent.opacity(0.85) : Color.white.opacity(0.08),
+                            isSelected ? DS.Colors.accent : DS.Colors.cardElevatedFill,
                             in: Capsule()
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(isSelected ? DS.Colors.accent : DS.Colors.subtleBorder, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -444,7 +435,7 @@ struct PracticeStudioView: View {
             formattedPromptText(activePromptText)
                 .font(.title3.weight(.medium))
                 .lineSpacing(6)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Colors.inkPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -456,7 +447,7 @@ struct PracticeStudioView: View {
             HStack {
                 Text("Line \(safeIndex + 1) of \(promptLines.count)")
                     .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(DS.Colors.inkSecondary)
                 Spacer()
                 HStack(spacing: DS.Spacing.xs) {
                     Button {
@@ -465,12 +456,13 @@ struct PracticeStudioView: View {
                         }
                     } label: {
                         Image(systemName: "chevron.left")
+                            .foregroundStyle(DS.Colors.inkPrimary)
                             .frame(width: DS.Metrics.minTouchTarget, height: DS.Metrics.minTouchTarget)
                             .glassCapsule(interactive: true)
                     }
                     .buttonStyle(.plain)
                     .disabled(safeIndex == 0)
-                    .opacity(safeIndex == 0 ? 0.4 : 1)
+                    .opacity(safeIndex == 0 ? 0.35 : 1)
 
                     Button {
                         withAnimation(DS.Motion.snappy) {
@@ -478,12 +470,13 @@ struct PracticeStudioView: View {
                         }
                     } label: {
                         Image(systemName: "chevron.right")
+                            .foregroundStyle(DS.Colors.inkPrimary)
                             .frame(width: DS.Metrics.minTouchTarget, height: DS.Metrics.minTouchTarget)
                             .glassCapsule(interactive: true)
                     }
                     .buttonStyle(.plain)
                     .disabled(safeIndex >= promptLines.count - 1)
-                    .opacity(safeIndex >= promptLines.count - 1 ? 0.4 : 1)
+                    .opacity(safeIndex >= promptLines.count - 1 ? 0.35 : 1)
                 }
             }
 
@@ -491,39 +484,35 @@ struct PracticeStudioView: View {
                 if safeIndex > 0 {
                     Text(promptLines[safeIndex - 1])
                         .font(DS.Typography.subheadline)
-                        .foregroundStyle(.white.opacity(0.35))
+                        .foregroundStyle(DS.Colors.inkSecondary.opacity(0.7))
                         .lineLimit(2)
                 }
 
                 HStack(spacing: DS.Spacing.sm) {
                     Image(systemName: "arrowtriangle.right.fill")
                         .font(.caption)
-                        .foregroundStyle(DS.Colors.cobalt)
+                        .foregroundStyle(DS.Colors.accent)
 
                     formattedPromptText(promptLines[safeIndex])
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Colors.inkPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Image(systemName: "arrowtriangle.left.fill")
-                        .font(.caption)
-                        .foregroundStyle(DS.Colors.cobalt)
                 }
                 .padding(.vertical, DS.Spacing.md)
                 .padding(.horizontal, DS.Spacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(DS.Colors.accentGradient.opacity(0.24))
+                        .fill(DS.Colors.accent.opacity(0.08))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(DS.Colors.cobalt.opacity(0.50), lineWidth: 1)
+                                .strokeBorder(DS.Colors.accent.opacity(0.30), lineWidth: 1)
                         )
                 )
 
                 if safeIndex + 1 < promptLines.count {
                     Text(promptLines[safeIndex + 1])
                         .font(DS.Typography.subheadline)
-                        .foregroundStyle(.white.opacity(0.45))
+                        .foregroundStyle(DS.Colors.inkSecondary)
                         .lineLimit(2)
                 }
             }
@@ -555,7 +544,7 @@ struct PracticeStudioView: View {
                 .foregroundStyle(DS.Colors.warningAmber)
             Text("Audio session interrupted—waiting for microphone recovery.")
                 .font(DS.Typography.caption.weight(.medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Colors.inkPrimary)
             Spacer()
         }
         .padding(DS.Spacing.sm)
@@ -566,10 +555,10 @@ struct PracticeStudioView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             Text("LIVE TRANSCRIPT")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(DS.Colors.inkSecondary)
             Text(liveMetrics.liveTranscript)
                 .font(DS.Typography.subheadline)
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(DS.Colors.inkPrimary)
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -623,7 +612,7 @@ struct PracticeStudioView: View {
                 } label: {
                     Text(shadowUpgradeText != nil ? "Exit Shadowing Mode" : "Clear Selected Drill")
                         .font(DS.Typography.subheadline.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(DS.Colors.inkSecondary)
                         .frame(minHeight: DS.Metrics.minTouchTarget)
                 }
                 .buttonStyle(.plain)

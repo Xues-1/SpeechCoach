@@ -44,8 +44,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(AtmosphericBackground())
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -91,7 +90,7 @@ struct SettingsView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(
-                        (appleStatusText.contains("Available") ? DS.Colors.optimalGreen : Color.white.opacity(0.12)).opacity(0.16),
+                        (appleStatusText.contains("Available") ? DS.Colors.optimalGreen : DS.Colors.inkSecondary).opacity(0.14),
                         in: Capsule()
                     )
             }

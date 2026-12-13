@@ -183,16 +183,16 @@ struct ProgressDashboardView: View {
 
                 comparisonRow(
                     label: "Pace",
-                    dayOne: "\(Int(baseline.wpm.rounded())) WPM",
+                    dayOne: "\(Int(baseline.wpm.rounded()))",
                     today: "\(Int(latest.wpm.rounded())) WPM",
-                    deltaText: deltaString(latest.wpm - baseline.wpm, unit: "WPM", precision: 0),
+                    deltaText: deltaString(latest.wpm - baseline.wpm, unit: "", precision: 0),
                     isPositive: abs(latest.wpm - 142.5) <= abs(baseline.wpm - 142.5)
                 )
 
                 let baseFillers = fillersPerMinute(for: baseline)
                 let todayFillers = fillersPerMinute(for: latest)
                 comparisonRow(
-                    label: "Fillers / min",
+                    label: "Fillers/m",
                     dayOne: String(format: "%.1f", baseFillers),
                     today: String(format: "%.1f", todayFillers),
                     deltaText: deltaString(todayFillers - baseFillers, unit: "", precision: 1),
@@ -200,10 +200,10 @@ struct ProgressDashboardView: View {
                 )
 
                 comparisonRow(
-                    label: "Pitch Range",
-                    dayOne: String(format: "%.1f st", baseline.intonationSemitones),
+                    label: "Pitch",
+                    dayOne: String(format: "%.1f", baseline.intonationSemitones),
                     today: String(format: "%.1f st", latest.intonationSemitones),
-                    deltaText: deltaString(latest.intonationSemitones - baseline.intonationSemitones, unit: "st", precision: 1),
+                    deltaText: deltaString(latest.intonationSemitones - baseline.intonationSemitones, unit: "", precision: 1),
                     isPositive: latest.intonationSemitones >= baseline.intonationSemitones
                 )
 
@@ -232,18 +232,16 @@ struct ProgressDashboardView: View {
         return Button {
             togglePlayback(for: session)
         } label: {
-            HStack(spacing: DS.Spacing.xs) {
+            HStack(spacing: 6) {
                 Image(systemName: isThisPlaying ? "pause.fill" : "play.fill")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(label)
-                        .font(DS.Typography.subheadline.weight(.semibold))
-                    Text(hasAudio ? session.timestamp.formatted(date: .abbreviated, time: .omitted) : "Audio unavailable")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(DS.Colors.accent)
+                Text(label.replacingOccurrences(of: " Audio", with: ""))
+                    .font(DS.Typography.subheadline.weight(.semibold))
+                    .foregroundStyle(DS.Colors.inkPrimary)
+                    .singleLinePill()
             }
-            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.horizontal, DS.Spacing.md)
             .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
             .glassSurface(
                 cornerRadius: DS.Metrics.pillCornerRadius,
@@ -252,9 +250,9 @@ struct ProgressDashboardView: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: DS.Metrics.pillCornerRadius, style: .continuous)
-                    .strokeBorder(isThisPlaying ? DS.Colors.cobalt : .clear, lineWidth: 1.5)
+                    .strokeBorder(isThisPlaying ? DS.Colors.accent : .clear, lineWidth: 1.5)
             )
-            .opacity(hasAudio ? 1.0 : 0.55)
+            .opacity(hasAudio ? 1.0 : 0.45)
         }
         .buttonStyle(TactilePressButtonStyle())
         .disabled(!hasAudio)
@@ -267,15 +265,18 @@ struct ProgressDashboardView: View {
         deltaText: String,
         isPositive: Bool
     ) -> some View {
-        HStack {
+        HStack(spacing: DS.Spacing.xs) {
             Text(label)
                 .font(DS.Typography.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(width: 90, alignment: .leading)
+                .foregroundStyle(DS.Colors.inkSecondary)
+                .lineLimit(1)
+                .frame(width: 72, alignment: .leading)
 
             Text(dayOne)
                 .font(DS.Typography.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Colors.inkSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
 
             Image(systemName: "arrow.right")
                 .font(.caption2)
@@ -283,12 +284,16 @@ struct ProgressDashboardView: View {
 
             Text(today)
                 .font(DS.Typography.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(DS.Colors.inkPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
 
-            Spacer()
+            Spacer(minLength: 4)
 
             Text(deltaText)
                 .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isPositive ? DS.Colors.optimalGreen : DS.Colors.warningAmber)
+                .singleLinePill()
         }
     }
 
@@ -331,8 +336,7 @@ struct ProgressDashboardView: View {
 
     private var paceChart: some View {
         let points = Array(chronologicalSessions.enumerated())
-        let maxWPM = max(190.0, (chronologicalSessions.map(\.wpm).max() ?? 170.0) + 15.0)
-        let minWPM = min(95.0, max(60.0, (chronologicalSessions.map(\.wpm).min() ?? 110.0) - 15.0))
+        let maxWPM = max(185.0, (chronologicalSessions.map(\.wpm).max() ?? 160.0) + 20.0)
         let maxIndex = max(1, points.count)
 
         return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
@@ -381,19 +385,19 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(session.wpm >= 135 && session.wpm <= 150 ? DS.Colors.optimalGreen : (session.wpm > 165 ? DS.Colors.warningAmber : DS.Colors.accent))
                 }
             }
-            .chartYScale(domain: minWPM...maxWPM)
+            .chartYScale(domain: 0...maxWPM)
             .chartXAxisLabel("Session")
             .chartYAxisLabel("WPM")
             .chartYAxis {
                 AxisMarks { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                        .foregroundStyle(Color.white.opacity(0.10))
+                        .foregroundStyle(DS.Colors.subtleBorder)
                     AxisValueLabel()
                 }
             }
             .chartPlotStyle { plotArea in
                 plotArea
-                    .background(Color.white.opacity(0.03))
+                    .background(DS.Colors.surfaceBackground.opacity(0.6))
                     .cornerRadius(12)
             }
             .frame(height: 210)
@@ -433,13 +437,13 @@ struct ProgressDashboardView: View {
             .chartYAxis {
                 AxisMarks { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                        .foregroundStyle(Color.white.opacity(0.10))
+                        .foregroundStyle(DS.Colors.subtleBorder)
                     AxisValueLabel()
                 }
             }
             .chartPlotStyle { plotArea in
                 plotArea
-                    .background(Color.white.opacity(0.03))
+                    .background(DS.Colors.surfaceBackground.opacity(0.6))
                     .cornerRadius(12)
             }
             .frame(height: 210)
@@ -483,13 +487,13 @@ struct ProgressDashboardView: View {
             .chartYAxis {
                 AxisMarks { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                        .foregroundStyle(Color.white.opacity(0.10))
+                        .foregroundStyle(DS.Colors.subtleBorder)
                     AxisValueLabel()
                 }
             }
             .chartPlotStyle { plotArea in
                 plotArea
-                    .background(Color.white.opacity(0.03))
+                    .background(DS.Colors.surfaceBackground.opacity(0.6))
                     .cornerRadius(12)
             }
             .frame(height: 210)
@@ -516,13 +520,13 @@ struct ProgressDashboardView: View {
             .chartYAxis {
                 AxisMarks { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
-                        .foregroundStyle(Color.white.opacity(0.10))
+                        .foregroundStyle(DS.Colors.subtleBorder)
                     AxisValueLabel()
                 }
             }
             .chartPlotStyle { plotArea in
                 plotArea
-                    .background(Color.white.opacity(0.03))
+                    .background(DS.Colors.surfaceBackground.opacity(0.6))
                     .cornerRadius(12)
             }
             .frame(height: 210)
@@ -558,20 +562,25 @@ struct ProgressDashboardView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(sessionTitle(for: session))
                                 .font(DS.Typography.subheadline.weight(.semibold))
+                                .foregroundStyle(DS.Colors.inkPrimary)
                                 .lineLimit(1)
+                                .layoutPriority(1)
                             Text(session.timestamp.formatted(.relative(presentation: .named)))
                                 .font(DS.Typography.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Colors.inkSecondary)
                         }
 
-                        Spacer()
+                        Spacer(minLength: 8)
 
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("\(Int(session.wpm.rounded())) WPM")
                                 .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(DS.Colors.inkPrimary)
+                                .singleLinePill()
                             Text("\(session.fillerCount) fillers")
                                 .font(DS.Typography.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Colors.inkSecondary)
+                                .singleLinePill()
                         }
                     }
                     .padding(.vertical, DS.Spacing.xs)

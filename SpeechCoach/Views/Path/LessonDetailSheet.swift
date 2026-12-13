@@ -18,8 +18,7 @@ struct LessonDetailSheet: View {
                 }
                 .padding(DS.Spacing.md)
             }
-            .background(AtmosphericBackground())
-            .preferredColorScheme(.dark)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle(drill.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -185,7 +184,7 @@ struct LessonDetailSheet: View {
         }
         .padding(.horizontal, DS.Spacing.md)
         .padding(.vertical, DS.Spacing.sm)
-        .background(DS.Colors.canvasBase.opacity(0.88))
+        .background(DS.Colors.surfaceElevated.opacity(0.96))
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(DS.Colors.subtleBorder)
@@ -207,7 +206,7 @@ private struct LaunchButtonFillModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if isLocked {
-            content.background(Color.white.opacity(0.12), in: Capsule())
+            content.background(DS.Colors.inkSecondary.opacity(0.35), in: Capsule())
         } else {
             content.primaryCapsuleFill()
         }

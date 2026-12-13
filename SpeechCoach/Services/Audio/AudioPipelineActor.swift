@@ -859,7 +859,7 @@ actor AudioPipelineActor {
         pitchSamples: [PitchTracker.Sample],
         words: [TimedWord]
     ) -> [TimedWord] {
-        guard pitchSamples.count >= 3 else { return [] }
+        guard pitchSamples.count >= 4 else { return [] }
 
         var clusters: [[PitchTracker.Sample]] = []
         var currentCluster: [PitchTracker.Sample] = [pitchSamples[0]]
@@ -876,12 +876,12 @@ actor AudioPipelineActor {
 
         var syntheticFillers: [TimedWord] = []
         for cluster in clusters {
-            guard cluster.count >= 3,
+            guard cluster.count >= 4,
                   let first = cluster.first,
                   let last = cluster.last else { continue }
 
             let duration = last.timestamp - first.timestamp
-            guard (0.18...0.90).contains(duration) else { continue }
+            guard (0.28...0.90).contains(duration) else { continue }
 
             let freqs = cluster.map(\.f0Hz).sorted()
             let medianF0 = freqs[freqs.count / 2]
@@ -891,10 +891,10 @@ actor AudioPipelineActor {
             let meanST = semitones.reduce(0, +) / Double(semitones.count)
             let variance = semitones.reduce(0.0) { $0 + pow($1 - meanST, 2) } / Double(semitones.count)
             let stdDev = sqrt(variance)
-            guard stdDev <= 1.6 else { continue }
+            guard stdDev <= 1.1 else { continue }
 
-            let windowStart = first.timestamp - 0.12
-            let windowEnd = last.timestamp + 0.12
+            let windowStart = first.timestamp - 0.22
+            let windowEnd = last.timestamp + 0.22
             let overlapsTranscribedWord = words.contains { word in
                 let wordStart = word.timestamp
                 let wordEnd = word.timestamp + max(word.duration, 0.15)

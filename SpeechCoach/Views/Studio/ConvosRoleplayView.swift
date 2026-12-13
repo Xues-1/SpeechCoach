@@ -177,19 +177,15 @@ struct ConvosRoleplayView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                AtmosphericBackground(tint: DS.Colors.cobalt, intensity: 0.18)
-
-                VStack(spacing: DS.Spacing.md) {
-                    personaPickerStrip
-                    talkTimeHeaderCard
-                    conversationScrollArea
-                    bottomControlsBar
-                }
-                .padding(.horizontal, DS.Spacing.md)
-                .padding(.vertical, DS.Spacing.sm)
+            VStack(spacing: DS.Spacing.md) {
+                personaPickerStrip
+                talkTimeHeaderCard
+                conversationScrollArea
+                bottomControlsBar
             }
-            .preferredColorScheme(.dark)
+            .padding(.horizontal, DS.Spacing.md)
+            .padding(.vertical, DS.Spacing.sm)
+            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
             .navigationTitle("Convos Roleplay")
             .navigationBarTitleDisplayMode(.inline)
             .hapticImpact(trigger: isRecordingTurn)
@@ -277,16 +273,16 @@ struct ConvosRoleplayView: View {
                                 .font(DS.Typography.pillLabel)
                                 .singleLinePill()
                         }
-                        .foregroundStyle(isSelected ? .white : .white.opacity(0.75))
+                        .foregroundStyle(isSelected ? .white : DS.Colors.inkPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(
-                            isSelected ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(DS.Colors.cardFill),
+                            isSelected ? DS.Colors.accent : DS.Colors.cardFill,
                             in: Capsule()
                         )
                         .overlay(
                             Capsule()
-                                .strokeBorder(isSelected ? Color.white.opacity(0.24) : DS.Colors.subtleBorder, lineWidth: 1)
+                                .strokeBorder(isSelected ? DS.Colors.accent : DS.Colors.subtleBorder, lineWidth: 1)
                         )
                     }
                     .buttonStyle(TactilePressButtonStyle())
@@ -302,19 +298,19 @@ struct ConvosRoleplayView: View {
             HStack {
                 Text("Talk Time Balance")
                     .font(DS.Typography.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(DS.Colors.inkSecondary)
                 Spacer()
                 Text("You \(percent)% · \(selectedPersona.targetTalkTimeLabel)")
                     .font(DS.Typography.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(DS.Colors.cobalt)
+                    .foregroundStyle(DS.Colors.accent)
             }
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.10))
+                        .fill(DS.Colors.subtleBorder)
                     Capsule()
-                        .fill(DS.Colors.accentGradient)
+                        .fill(DS.Colors.accent)
                         .frame(width: max(12, geo.size.width * talkTimeRatio))
                         .animation(DS.Motion.smooth, value: talkTimeRatio)
                 }
@@ -341,19 +337,23 @@ struct ConvosRoleplayView: View {
                             Spacer(minLength: 36)
                             Text(liveMetrics.liveTranscript)
                                 .font(DS.Typography.subheadline)
-                                .foregroundStyle(.white.opacity(0.85))
+                                .foregroundStyle(DS.Colors.inkPrimary)
                                 .padding(DS.Spacing.md)
-                                .background(DS.Colors.accent.opacity(0.28), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .background(DS.Colors.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .strokeBorder(DS.Colors.accent.opacity(0.25), lineWidth: 1)
+                                )
                         }
                     }
 
                     if isProcessingTurn {
                         HStack {
                             ProgressView()
-                                .tint(.white)
+                                .tint(DS.Colors.accent)
                             Text("\(selectedPersona.title) is thinking...")
                                 .font(DS.Typography.caption)
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(DS.Colors.inkSecondary)
                             Spacer()
                         }
                         .padding(.horizontal, DS.Spacing.sm)
@@ -379,22 +379,23 @@ struct ConvosRoleplayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(isUser ? "You" : selectedPersona.title)
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(isUser ? DS.Colors.cobalt : DS.Colors.optimalGreen)
+                    .foregroundStyle(isUser ? DS.Colors.accent : DS.Colors.optimalGreen)
 
                 Text(message.text)
                     .font(DS.Typography.body)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Colors.inkPrimary)
             }
             .padding(DS.Spacing.md)
             .background(
-                isUser
-                    ? AnyShapeStyle(DS.Colors.accentGradient.opacity(0.32))
-                    : AnyShapeStyle(DS.Colors.cardElevatedFill),
+                isUser ? DS.Colors.accent.opacity(0.09) : DS.Colors.cardFill,
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
+                    .strokeBorder(
+                        isUser ? DS.Colors.accent.opacity(0.25) : DS.Colors.subtleBorder,
+                        lineWidth: 1
+                    )
             )
 
             if !isUser { Spacer(minLength: 44) }
@@ -412,7 +413,7 @@ struct ConvosRoleplayView: View {
                         .foregroundStyle(DS.Colors.optimalGreen)
                     Text("Fillers: \(liveMetrics.fillerCount)")
                         .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(DS.Colors.inkSecondary)
                 }
             }
 

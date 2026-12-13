@@ -77,10 +77,11 @@ struct SkillPathView: View {
             .glassCapsule()
 
             HStack(spacing: 6) {
-                Image(systemName: "sparkles")
+                Image(systemName: "bolt.fill")
                     .foregroundStyle(DS.Colors.masteryGold)
                 Text("\(profile?.totalXP ?? 0) XP")
                     .font(DS.Typography.hudTimer)
+                    .foregroundStyle(DS.Colors.inkPrimary)
                     .singleLinePill()
             }
             .padding(.horizontal, DS.Spacing.md)
@@ -129,34 +130,17 @@ struct SkillPathView: View {
                         VStack(spacing: DS.Spacing.sm) {
                             ZStack {
                                 Circle()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [warmUp.tint.opacity(0.30), warmUp.tint.opacity(0.08)],
-                                            center: .center,
-                                            startRadius: 4,
-                                            endRadius: 34
-                                        )
-                                    )
-                                    .frame(width: 64, height: 64)
-                                Circle()
-                                    .strokeBorder(
-                                        LinearGradient(
-                                            colors: [warmUp.tint.opacity(0.85), warmUp.tint.opacity(0.28)],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ),
-                                        lineWidth: 2
-                                    )
+                                    .fill(warmUp.tint)
                                     .frame(width: 64, height: 64)
                                 Image(systemName: warmUp.systemImage)
                                     .font(.title2.weight(.semibold))
-                                    .foregroundStyle(warmUp.tint)
+                                    .foregroundStyle(.white)
                             }
-                            .shadow(color: warmUp.tint.opacity(0.22), radius: 8, y: 3)
+                            .shadow(color: warmUp.tint.opacity(0.20), radius: 6, y: 2)
 
                             Text(warmUp.shortName)
                                 .font(DS.Typography.subheadline.weight(.medium))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(DS.Colors.inkPrimary)
                                 .singleLinePill()
                         }
                         .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
@@ -297,7 +281,7 @@ struct SkillPathView: View {
                     }
                 }
                 .stroke(
-                    Color.white.opacity(0.14),
+                    DS.Colors.subtleBorder,
                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [5, 7])
                 )
             }
@@ -342,7 +326,7 @@ struct SkillPathView: View {
                     if let best = node.bestScore {
                         Text("\(best)")
                             .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(node.isMastered ? Color.black.opacity(0.88) : .white)
+                            .foregroundStyle(.white)
                             .singleLinePill()
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
@@ -354,9 +338,10 @@ struct SkillPathView: View {
 
                 Text(node.title)
                     .font(DS.Typography.caption.weight(.semibold))
-                    .foregroundStyle(node.isUnlocked ? .primary : .secondary)
+                    .foregroundStyle(node.isUnlocked ? DS.Colors.inkPrimary : DS.Colors.inkSecondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 160)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 180)
                     .padding(.top, node.bestScore != nil ? 6 : 0)
             }
             .offset(x: xOffset)
@@ -375,15 +360,15 @@ struct SkillPathView: View {
 
     private func nodeFillColor(for node: LessonNode) -> Color {
         if !node.isUnlocked {
-            return DS.Colors.surfaceElevated.opacity(0.6)
+            return DS.Colors.cardElevatedFill
         }
         if node.isMastered {
-            return DS.Colors.masteryGold.opacity(0.20)
+            return DS.Colors.masteryGold.opacity(0.14)
         }
         if node.isPassed {
-            return DS.Colors.optimalGreen.opacity(0.18)
+            return DS.Colors.optimalGreen.opacity(0.12)
         }
-        return DS.Colors.accent.opacity(0.20)
+        return DS.Colors.accent.opacity(0.12)
     }
 
     private func nodeBorderStyle(for node: LessonNode) -> AnyShapeStyle {

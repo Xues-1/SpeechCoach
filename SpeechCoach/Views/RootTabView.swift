@@ -75,7 +75,6 @@ struct RootTabView: View {
             }
         }
         .tint(DS.Colors.accent)
-        .preferredColorScheme(.dark)
         .modifier(TabBarMinimizeModifier())
         .hapticSelection(trigger: selectedTab)
         .task {
