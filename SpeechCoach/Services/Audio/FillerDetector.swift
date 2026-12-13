@@ -13,31 +13,46 @@ struct FillerDetector: Sendable {
     static let builtInFillers: [String] = [
         "you know",
         "i mean",
+        "or whatever",
+        "and stuff",
+        "um/uh",
         "um",
         "umm",
         "uh",
         "uhh",
         "er",
+        "erm",
         "ah",
+        "ahh",
+        "hm",
+        "hmm",
         "like",
         "basically",
         "actually",
-        "literally"
+        "literally",
+        "honestly",
+        "right"
     ]
 
     static let hedgingPhrases: [String] = [
+        "i just wanted to",
         "i kind of think",
         "i sort of think",
         "i think maybe",
         "does that make sense",
+        "if that makes sense",
+        "just wanted to",
+        "make sense",
         "i feel like",
+        "i'm sorry",
         "kind of",
         "sort of",
         "i guess",
         "maybe",
         "just",
         "probably",
-        "hopefully"
+        "hopefully",
+        "sorry"
     ]
 
     static let inclusiveDictionary: [String: String] = [
@@ -62,6 +77,14 @@ struct FillerDetector: Sendable {
 
     private static let likeFollowingGuard: Set<String> = [
         "to", "that", "this", "a", "the", "it"
+    ]
+
+    private static let rightPrecedingGuard: Set<String> = [
+        "the", "a", "your", "my", "turn", "all", "that's", "thats", "you're", "youre"
+    ]
+
+    private static let rightFollowingGuard: Set<String> = [
+        "now", "here", "away", "side", "hand", "way", "there", "answer"
     ]
 
     func analyze(words: [TimedWord], customFillerWords: [String] = []) -> AnalysisOutput {
@@ -123,6 +146,9 @@ struct FillerDetector: Sendable {
                 if phrase == "like" && !customSet.contains("like") && isContextualLike(tokens: normalizedTokens, at: index) {
                     continue
                 }
+                if phrase == "right" && !customSet.contains("right") && isContextualRight(tokens: normalizedTokens, at: index) {
+                    continue
+                }
 
                 consumedFillerIndices.formUnion(indices)
                 for idx in indices where !annotated[idx].flags.contains(.filler) {
@@ -146,6 +172,22 @@ struct FillerDetector: Sendable {
                 index += 1
             }
         }
+
+        // Preserve acoustic or alternative-substring fillers pre-tagged on TimedWords.
+        for idx in annotated.indices where annotated[idx].flags.contains(.filler) && !consumedFillerIndices.contains(idx) {
+            consumedFillerIndices.insert(idx)
+            let phrase = annotated[idx].normalizedText.isEmpty ? "um/uh" : annotated[idx].normalizedText
+            fillerMatches.append(
+                FillerMatch(
+                    phrase: phrase,
+                    wordIndices: [idx],
+                    timestamp: annotated[idx].timestamp,
+                    isCustom: false
+                )
+            )
+            fillerBreakdown[phrase, default: 0] += 1
+        }
+        fillerMatches.sort { $0.timestamp < $1.timestamp }
 
         // 2. Detect Hedging / Word Choice
         var wordChoiceMatches: [WordChoiceMatch] = []
@@ -182,6 +224,22 @@ struct FillerDetector: Sendable {
                 index += 1
             }
         }
+
+        // Preserve acoustic or alternative-substring fillers pre-tagged on TimedWords.
+        for idx in annotated.indices where annotated[idx].flags.contains(.filler) && !consumedFillerIndices.contains(idx) {
+            consumedFillerIndices.insert(idx)
+            let phrase = annotated[idx].normalizedText.isEmpty ? "um/uh" : annotated[idx].normalizedText
+            fillerMatches.append(
+                FillerMatch(
+                    phrase: phrase,
+                    wordIndices: [idx],
+                    timestamp: annotated[idx].timestamp,
+                    isCustom: false
+                )
+            )
+            fillerBreakdown[phrase, default: 0] += 1
+        }
+        fillerMatches.sort { $0.timestamp < $1.timestamp }
 
         // 3. Detect Inclusive Language Flags
         var inclusiveMatches: [InclusiveLanguageMatch] = []
@@ -220,6 +278,22 @@ struct FillerDetector: Sendable {
             }
         }
 
+        // Preserve acoustic or alternative-substring fillers pre-tagged on TimedWords.
+        for idx in annotated.indices where annotated[idx].flags.contains(.filler) && !consumedFillerIndices.contains(idx) {
+            consumedFillerIndices.insert(idx)
+            let phrase = annotated[idx].normalizedText.isEmpty ? "um/uh" : annotated[idx].normalizedText
+            fillerMatches.append(
+                FillerMatch(
+                    phrase: phrase,
+                    wordIndices: [idx],
+                    timestamp: annotated[idx].timestamp,
+                    isCustom: false
+                )
+            )
+            fillerBreakdown[phrase, default: 0] += 1
+        }
+        fillerMatches.sort { $0.timestamp < $1.timestamp }
+
         return AnalysisOutput(
             annotatedWords: annotated,
             fillerMatches: fillerMatches,
@@ -239,6 +313,19 @@ struct FillerDetector: Sendable {
         if let prev, let next,
            Self.likeFollowingGuard.contains(next),
            ["i", "we", "they", "you", "he", "she"].contains(prev) {
+            return true
+        }
+        return false
+    }
+
+    private func isContextualRight(tokens: [String], at index: Int) -> Bool {
+        let prev = index > 0 ? tokens[index - 1] : nil
+        let next = index + 1 < tokens.count ? tokens[index + 1] : nil
+
+        if let prev, Self.rightPrecedingGuard.contains(prev) {
+            return true
+        }
+        if let next, Self.rightFollowingGuard.contains(next) {
             return true
         }
         return false

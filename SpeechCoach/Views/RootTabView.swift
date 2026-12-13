@@ -45,6 +45,7 @@ struct RootTabView: View {
     @State private var selectedTab: AppTab = .path
     @State private var activeDrill: DrillLaunchRequest?
     @State private var showOnboarding = false
+    @State private var showSettings = false
 
     private var currentProfile: UserProfile? {
         profiles.first
@@ -68,7 +69,9 @@ struct RootTabView: View {
             }
 
             Tab(AppTab.progress.title, systemImage: AppTab.progress.systemImage, value: AppTab.progress) {
-                TabPlaceholderView(tab: .progress)
+                TabPlaceholderView(tab: .progress, onOpenSettings: {
+                    showSettings = true
+                })
             }
         }
         .tint(DS.Colors.accent)
@@ -90,11 +93,15 @@ struct RootTabView: View {
                 }
             }
         }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
     }
 }
 
 private struct TabPlaceholderView: View {
     let tab: AppTab
+    var onOpenSettings: (() -> Void)? = nil
 
     var body: some View {
         NavigationStack {
@@ -106,6 +113,18 @@ private struct TabPlaceholderView: View {
             }
             .background(DS.Colors.surfaceBackground)
             .navigationTitle(tab.title)
+            .toolbar {
+                if let onOpenSettings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            onOpenSettings()
+                        } label: {
+                            Image(systemName: "gearshape.fill")
+                        }
+                        .accessibilityLabel("Settings")
+                    }
+                }
+            }
         }
     }
 }

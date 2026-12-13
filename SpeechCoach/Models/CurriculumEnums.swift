@@ -258,7 +258,8 @@ struct DrillLaunchRequest: Identifiable, Hashable, Sendable {
         self.promptText = adaptiveFocus.promptText
         self.targetDurationSeconds = adaptiveFocus.targetDurationSeconds
         self.drillType = adaptiveFocus.drillType
-        self.activeMetrics = [adaptiveFocus.weakestMetric, .pace, .pausing]
+        var seen = Set<MetricType>()
+        self.activeMetrics = [adaptiveFocus.weakestMetric, .pace, .pausing].filter { seen.insert($0).inserted }
         self.passingScore = 75
         self.isLocked = false
         self.bestScore = nil

@@ -291,18 +291,21 @@ struct SpeechScoringEngine: Sendable {
             fillerBreakdown[match.phrase, default: 0] += 1
         }
 
-        let meanConfidence: Double
-        if timedWords.isEmpty {
-            meanConfidence = 0.0
+        let scoredWords = timedWords.filter { $0.confidence > 0 }
+        let meanConfidence: Double?
+        if scoredWords.isEmpty {
+            meanConfidence = nil
         } else {
-            let sum = timedWords.reduce(0.0) { $0 + Double($1.confidence) }
-            meanConfidence = sum / Double(timedWords.count)
+            let sum = scoredWords.reduce(0.0) { $0 + Double($1.confidence) }
+            meanConfidence = sum / Double(scoredWords.count)
         }
-        let lowConfidenceClusters = timedWords.enumerated().compactMap { index, word in
+        let lowConfidenceClusters = scoredWords.enumerated().compactMap { index, word in
             word.confidence < 0.65 ? index : nil
         }
 
-        let metricsToEvaluate = activeMetrics.isEmpty ? coreAcousticMetrics : activeMetrics
+        var seenMetrics = Set<MetricType>()
+        let rawMetrics = activeMetrics.isEmpty ? coreAcousticMetrics : activeMetrics
+        let metricsToEvaluate = rawMetrics.filter { seenMetrics.insert($0).inserted }
         var allScores: [MetricType: DimensionScore] = [:]
 
         allScores[.pace] = scorePace(overallWPM: overallWPM, peakRollingWPM: peakRollingWPM, wordCount: wordCount)
@@ -363,7 +366,7 @@ struct SpeechScoringEngine: Sendable {
             pauseEvents: pauseEvents,
             pitchSummary: pitchSummary,
             intonationSemitones: pitchSummary.semitoneStdDev,
-            articulationConfidence: meanConfidence,
+            articulationConfidence: meanConfidence ?? 0.0,
             lowConfidenceClusters: lowConfidenceClusters,
             hedgingCount: wordChoiceMatches.count,
             wordChoiceMatches: wordChoiceMatches,
@@ -581,7 +584,7 @@ struct SpeechScoringEngine: Sendable {
     }
 
     private static func scoreArticulation(
-        meanConfidence: Double,
+        meanConfidence: Double?,
         lowClusterCount: Int,
         wordCount: Int
     ) -> DimensionScore {
@@ -593,6 +596,17 @@ struct SpeechScoringEngine: Sendable {
                 statusLabel: "No speech",
                 needsAttention: true,
                 detailSummary: "Speak clearly toward the microphone to measure consonant clarity."
+            )
+        }
+
+        guard let meanConfidence else {
+            return DimensionScore(
+                metric: .articulation,
+                score: 80,
+                displayValue: "Partial",
+                statusLabel: "Partial audio",
+                needsAttention: false,
+                detailSummary: "Speech ended before final confidence scores arrived. Hold 0.5s after finishing for full clarity metrics."
             )
         }
 

@@ -7,6 +7,7 @@ struct ScorecardView: View {
     let drillTitle: String
     let aiFeedbackSummary: String
     let modelRevisionText: String
+    var coachBackendUsed: CoachBackend = .localOnly
     let onRedo: () -> Void
     let onPracticeUpgrade: (String) -> Void
     let onDone: () -> Void
@@ -101,18 +102,24 @@ struct ScorecardView: View {
                 Label("+\(xpEarned) XP", systemImage: "star.fill")
                     .font(DS.Typography.caption.weight(.bold))
                     .foregroundStyle(DS.Colors.masteryGold)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
 
                 Label("\(Int(result.wpm.rounded())) WPM", systemImage: "speedometer")
                     .font(DS.Typography.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
 
                 Label(formattedTime(result.durationSeconds), systemImage: "clock")
                     .font(DS.Typography.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
@@ -424,9 +431,19 @@ struct ScorecardView: View {
 
     private var modelRevisionCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Label("Coach Summary & Upgrade Script", systemImage: "sparkles")
-                .font(DS.Typography.headline)
-                .foregroundStyle(DS.Colors.accent)
+            HStack {
+                Label("Coach Summary & Upgrade Script", systemImage: "sparkles")
+                    .font(DS.Typography.headline)
+                    .foregroundStyle(DS.Colors.accent)
+                Spacer()
+                Text(coachBackendUsed.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .glassCapsule()
+            }
 
             Text(aiFeedbackSummary)
                 .font(DS.Typography.subheadline)

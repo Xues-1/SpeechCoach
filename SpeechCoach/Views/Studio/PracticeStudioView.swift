@@ -7,6 +7,7 @@ private struct CompletedScorecardPayload: Identifiable {
     let drillTitle: String
     let aiFeedbackSummary: String
     let modelRevisionText: String
+    let backendUsed: CoachBackend
 }
 
 /// Distraction-free dark iOS 26 Liquid Glass recording studio with 12 Hz HUD,
@@ -20,6 +21,7 @@ struct PracticeStudioView: View {
 
     @State private var audioPipeline = AudioPipelineActor()
     @State private var gazeMonitor = GazeMonitorService()
+    @State private var coachRouter = CoachRouterService()
 
     @State private var liveMetrics: LiveAudioMetrics = .initial
     @State private var isRecording = false
@@ -32,6 +34,7 @@ struct PracticeStudioView: View {
 
     @State private var permissionErrorMessage: String?
     @State private var completedScorecard: CompletedScorecardPayload?
+    @State private var showConvosRoleplay = false
 
     private var currentProfile: UserProfile? {
         profiles.first
@@ -113,6 +116,16 @@ struct PracticeStudioView: View {
             .navigationTitle(studioTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if !isRecording {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            showConvosRoleplay = true
+                        } label: {
+                            Label("Convos", systemImage: "bubble.left.and.bubble.right.fill")
+                                .font(DS.Typography.subheadline.weight(.medium))
+                        }
+                    }
+                }
                 if !isRecording && (activeDrill != nil || shadowUpgradeText != nil) {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Freeform") {
@@ -146,6 +159,7 @@ struct PracticeStudioView: View {
                     drillTitle: payload.drillTitle,
                     aiFeedbackSummary: payload.aiFeedbackSummary,
                     modelRevisionText: payload.modelRevisionText,
+                    coachBackendUsed: payload.backendUsed,
                     onRedo: {
                         completedScorecard = nil
                         liveMetrics = .initial
@@ -163,10 +177,27 @@ struct PracticeStudioView: View {
                     }
                 )
             }
+            .fullScreenCover(isPresented: $showConvosRoleplay) {
+                ConvosRoleplayView(activeDrill: activeDrill) {
+                    activeDrill = nil
+                }
+            }
+            .task {
+                await coachRouter.prewarm(preferred: currentProfile?.preferredCoachBackend ?? .appleIntelligence)
+                if activeDrill?.drillType == .convoRoleplay {
+                    showConvosRoleplay = true
+                }
+            }
             .onChange(of: activeDrill?.id) { _, _ in
                 currentLineIndex = 0
                 if !isRecording {
                     liveMetrics = .initial
+                }
+                if activeDrill?.drillType == .convoRoleplay {
+                    showConvosRoleplay = true
+                }
+                Task {
+                    await coachRouter.prewarm(preferred: currentProfile?.preferredCoachBackend ?? .appleIntelligence)
                 }
             }
             .onDisappear {
@@ -622,18 +653,50 @@ struct PracticeStudioView: View {
         metricsTask?.cancel()
         metricsTask = nil
 
-        let result = await audioPipeline.stopSession()
+        let baseResult = await audioPipeline.stopSession()
         isRecording = false
 
-        let (summary, upgrade) = Self.buildLocalCoachingFeedback(from: result)
+        let preferredBackend = currentProfile?.preferredCoachBackend ?? .appleIntelligence
+        let auditRequest = RhetoricAuditRequest(
+            drillTitle: studioTitle,
+            drillCue: activeDrill?.cueText ?? "Speak steadily at 135–150 WPM with calm pauses.",
+            coachTone: currentProfile?.coachTone ?? .balanced,
+            goalTrack: currentProfile?.selectedTrack ?? .confidence,
+            analysis: baseResult
+        )
+        let audit = await coachRouter.auditSession(auditRequest, preferred: preferredBackend)
+
+        let result: SessionAnalysisResult
+        if activeMetricsForSession.contains(.sentimentTone) {
+            result = SpeechScoringEngine.evaluate(
+                sessionID: baseResult.sessionID,
+                audioFilename: baseResult.audioFilename,
+                durationSeconds: baseResult.durationSeconds,
+                activeSpeakingSeconds: baseResult.activeSpeakingSeconds,
+                timedWords: baseResult.timedWords,
+                pauseEvents: baseResult.pauseEvents,
+                pitchSummary: baseResult.pitchSummary,
+                fillerMatches: baseResult.fillerMatches,
+                wordChoiceMatches: baseResult.wordChoiceMatches,
+                inclusiveMatches: baseResult.inclusiveMatches,
+                peakRollingWPM: baseResult.peakRollingWPM,
+                activeMetrics: activeMetricsForSession,
+                talkTimeRatio: baseResult.talkTimeRatio,
+                toneAlignmentScore: audit.toneAlignmentScore
+            )
+        } else {
+            result = baseResult
+        }
+
         let session = PracticeSession(
             from: result,
             lessonID: shadowUpgradeText == nil ? activeDrill?.lessonID : nil,
             isBaseline: false,
-            coachBackendUsed: .localOnly,
-            aiFeedbackSummary: summary,
-            modelRevisionText: upgrade
+            coachBackendUsed: audit.backendUsed,
+            aiFeedbackSummary: audit.rhetoricFeedback,
+            modelRevisionText: audit.modelRevision
         )
+        session.topPriorityFix = audit.topPriorityFix.isEmpty ? result.topPriorityFix : audit.topPriorityFix
         modelContext.insert(session)
 
         let matchingNode = shadowUpgradeText == nil
@@ -651,8 +714,9 @@ struct PracticeStudioView: View {
         completedScorecard = CompletedScorecardPayload(
             result: result,
             drillTitle: studioTitle,
-            aiFeedbackSummary: summary,
-            modelRevisionText: upgrade
+            aiFeedbackSummary: audit.rhetoricFeedback,
+            modelRevisionText: audit.modelRevision,
+            backendUsed: audit.backendUsed
         )
     }
 

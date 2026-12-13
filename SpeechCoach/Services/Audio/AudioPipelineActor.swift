@@ -80,6 +80,7 @@ private struct RawTranscriptSegment: Sendable {
     let timestamp: TimeInterval
     let duration: TimeInterval
     let confidence: Float
+    let alternativeSubstrings: [String]
 }
 
 private struct RecognitionUpdate: Sendable {
@@ -265,6 +266,8 @@ actor AudioPipelineActor {
     private var liveFillerCount = 0
     private var peakRollingWPM: Double = 0
     private var recordingFilename: String?
+    private var finalResultContinuation: CheckedContinuation<Void, Never>?
+    private var hasReceivedFinalForCurrentChunk = false
 
     private let fillerDetector = FillerDetector()
 
@@ -412,6 +415,9 @@ actor AudioPipelineActor {
         }
 
         recognitionRequest?.endAudio()
+        if recognitionTask != nil && !hasReceivedFinalForCurrentChunk {
+            await waitForFinalRecognitionResult(timeoutNanoseconds: 400_000_000)
+        }
         recognitionTask?.cancel()
         recognitionRequest = nil
         recognitionTask = nil
@@ -425,6 +431,11 @@ actor AudioPipelineActor {
 
         // Merge finalized chunks + active chunk
         var allWords = finalizedWords + currentChunkWords
+        let acousticFillers = detectUntranscribedVoicedIslands(
+            pitchSamples: pitchTracker.samples,
+            words: allWords
+        )
+        allWords.append(contentsOf: acousticFillers)
         allWords.sort { $0.timestamp < $1.timestamp }
 
         // Flag speed-spike words (>165 WPM in 10s rolling windows) & low-articulation words (<0.65)
@@ -557,6 +568,11 @@ actor AudioPipelineActor {
     private func makeRecognitionRequest(for recognizer: SFSpeechRecognizer) -> SFSpeechAudioBufferRecognitionRequest {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        let defaultVocalizedFillers = [
+            "um", "umm", "uh", "uhh", "er", "erm", "ah", "ahh", "hm", "hmm",
+            "like", "you know", "I mean"
+        ]
+        request.contextualStrings = Array(Set(defaultVocalizedFillers + configuration.customFillerWords))
         if recognizer.supportsOnDeviceRecognition {
             request.requiresOnDeviceRecognition = true
         }
@@ -574,7 +590,8 @@ actor AudioPipelineActor {
                     substring: segment.substring,
                     timestamp: segment.timestamp,
                     duration: segment.duration,
-                    confidence: segment.confidence
+                    confidence: segment.confidence,
+                    alternativeSubstrings: segment.alternativeSubstrings
                 )
             } ?? []
             let formatted = result?.bestTranscription.formattedString ?? ""
@@ -595,16 +612,30 @@ actor AudioPipelineActor {
         }
     }
 
+    private static let vocalizedFillerAlternatives: Set<String> = [
+        "um", "umm", "uh", "uhh", "er", "erm", "ah", "ahh", "hm", "hmm"
+    ]
+
     private func handleRecognitionUpdate(_ update: RecognitionUpdate) {
         guard update.chunkIndex == chunkIndex else { return }
 
         if !update.segments.isEmpty {
             currentChunkWords = update.segments.map { segment in
-                TimedWord(
+                let normalized = TimedWord.normalize(segment.substring)
+                let hasVocalizedAlt = segment.alternativeSubstrings.contains {
+                    Self.vocalizedFillerAlternatives.contains(TimedWord.normalize($0))
+                }
+                let isShortAmbiguous = normalized.count <= 2 && hasVocalizedAlt
+                let isFillerAlt = !Self.vocalizedFillerAlternatives.contains(normalized)
+                    && hasVocalizedAlt
+                    && (segment.confidence < 0.75 || isShortAmbiguous)
+
+                return TimedWord(
                     text: segment.substring,
                     timestamp: chunkStartOffset + segment.timestamp,
                     duration: segment.duration,
-                    confidence: segment.confidence
+                    confidence: segment.confidence,
+                    flags: isFillerAlt ? [.filler] : []
                 )
             }
             currentFormattedChunkText = update.formattedString
@@ -615,6 +646,31 @@ actor AudioPipelineActor {
                 customFillerWords: configuration.customFillerWords
             ).fillerMatches.count
         }
+
+        if update.isFinal || update.errorDescription != nil {
+            hasReceivedFinalForCurrentChunk = true
+            resumeFinalResultWaitIfNeeded()
+        }
+    }
+
+    private func waitForFinalRecognitionResult(timeoutNanoseconds: UInt64) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            if hasReceivedFinalForCurrentChunk {
+                continuation.resume()
+                return
+            }
+            finalResultContinuation = continuation
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+                await self?.resumeFinalResultWaitIfNeeded()
+            }
+        }
+    }
+
+    private func resumeFinalResultWaitIfNeeded() {
+        guard let continuation = finalResultContinuation else { return }
+        finalResultContinuation = nil
+        continuation.resume()
     }
 
     private func rollOverRecognitionChunk() {
@@ -638,6 +694,8 @@ actor AudioPipelineActor {
         // Advance chunk offset and start new request
         chunkIndex += 1
         chunkStartOffset = elapsedSeconds
+        hasReceivedFinalForCurrentChunk = false
+        resumeFinalResultWaitIfNeeded()
 
         let nextRequest = makeRecognitionRequest(for: recognizer)
         recognitionRequest = nextRequest
@@ -756,7 +814,7 @@ actor AudioPipelineActor {
     private func annotateAcousticWordFlags(_ words: [TimedWord]) -> [TimedWord] {
         var result = words
         for idx in result.indices {
-            if result[idx].confidence < 0.65 && !result[idx].flags.contains(.lowArticulation) {
+            if result[idx].confidence > 0 && result[idx].confidence < 0.65 && !result[idx].flags.contains(.lowArticulation) {
                 result[idx].flags.append(.lowArticulation)
             }
             let t = result[idx].timestamp
@@ -795,6 +853,70 @@ actor AudioPipelineActor {
         return bins
     }
 
+    /// Detects untranscribed steady-pitch voiced islands (180ms-900ms) that correspond to vocalized "um/uh" fillers
+    /// stripped by on-device `SFSpeechRecognizer`.
+    private func detectUntranscribedVoicedIslands(
+        pitchSamples: [PitchTracker.Sample],
+        words: [TimedWord]
+    ) -> [TimedWord] {
+        guard pitchSamples.count >= 3 else { return [] }
+
+        var clusters: [[PitchTracker.Sample]] = []
+        var currentCluster: [PitchTracker.Sample] = [pitchSamples[0]]
+
+        for sample in pitchSamples.dropFirst() {
+            if let last = currentCluster.last, (sample.timestamp - last.timestamp) <= 0.12 {
+                currentCluster.append(sample)
+            } else {
+                clusters.append(currentCluster)
+                currentCluster = [sample]
+            }
+        }
+        clusters.append(currentCluster)
+
+        var syntheticFillers: [TimedWord] = []
+        for cluster in clusters {
+            guard cluster.count >= 3,
+                  let first = cluster.first,
+                  let last = cluster.last else { continue }
+
+            let duration = last.timestamp - first.timestamp
+            guard (0.18...0.90).contains(duration) else { continue }
+
+            let freqs = cluster.map(\.f0Hz).sorted()
+            let medianF0 = freqs[freqs.count / 2]
+            guard medianF0 > 0 else { continue }
+
+            let semitones = cluster.map { 12.0 * log2($0.f0Hz / medianF0) }
+            let meanST = semitones.reduce(0, +) / Double(semitones.count)
+            let variance = semitones.reduce(0.0) { $0 + pow($1 - meanST, 2) } / Double(semitones.count)
+            let stdDev = sqrt(variance)
+            guard stdDev <= 1.6 else { continue }
+
+            let windowStart = first.timestamp - 0.12
+            let windowEnd = last.timestamp + 0.12
+            let overlapsTranscribedWord = words.contains { word in
+                let wordStart = word.timestamp
+                let wordEnd = word.timestamp + max(word.duration, 0.15)
+                return wordEnd >= windowStart && wordStart <= windowEnd
+            }
+            guard !overlapsTranscribedWord else { continue }
+
+            syntheticFillers.append(
+                TimedWord(
+                    text: "[um/uh]",
+                    normalizedText: "um/uh",
+                    timestamp: first.timestamp,
+                    duration: duration,
+                    confidence: 1.0,
+                    flags: [.filler]
+                )
+            )
+        }
+
+        return syntheticFillers
+    }
+
     private func resetSessionState(with config: AudioSessionConfiguration) {
         configuration = config
         isInterrupted = false
@@ -826,6 +948,8 @@ actor AudioPipelineActor {
         liveFillerCount = 0
         peakRollingWPM = 0
         recordingFilename = nil
+        hasReceivedFinalForCurrentChunk = false
+        resumeFinalResultWaitIfNeeded()
     }
 
     private func emptyResult(for config: AudioSessionConfiguration) -> SessionAnalysisResult {
