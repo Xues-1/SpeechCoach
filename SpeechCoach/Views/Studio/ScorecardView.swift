@@ -268,7 +268,7 @@ struct ScorecardView: View {
             }
         }
         .padding(DS.Spacing.md)
-        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
+        .glassSurface()
     }
 
     private var fillerBarsView: some View {
@@ -347,7 +347,7 @@ struct ScorecardView: View {
             flagLegend
         }
         .padding(DS.Spacing.md)
-        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
+        .glassSurface()
     }
 
     private var audioTransportBar: some View {
@@ -508,7 +508,7 @@ struct ScorecardView: View {
             .buttonStyle(TactilePressButtonStyle())
         }
         .padding(DS.Spacing.md)
-        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
+        .glassSurface(tint: DS.Colors.accent)
     }
 
     private var bottomActionBar: some View {
