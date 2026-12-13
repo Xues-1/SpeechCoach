@@ -65,7 +65,6 @@ struct WaveformRingView: View {
             ZStack {
                 // Multi-strand sine ribbons across horizontal centerline
                 Canvas { context, size in
-                Canvas { context, size in
                     drawSineRibbons(
                         in: &context,
                         size: size,
