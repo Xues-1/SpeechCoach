@@ -1,0 +1,29 @@
+name: SpeechCoach
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: "QS6V848373"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  SpeechCoach:
+    type: application
+    platform: iOS
+    sources:
+      - path: SpeechCoach
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "app.radish7547.citrine9441"
+        INFOPLIST_KEY_CFBundleDisplayName: "SpeechCoach"
+    info:
+      path: SpeechCoach/Info.plist
+      properties:
+        CFBundleDisplayName: SpeechCoach
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: "Analyzes your speaking pace, pauses, and vocal intonation during practice drills."
+        NSSpeechRecognitionUsageDescription: "Transcribes your practice sessions on-device to detect filler words and articulation."
+        NSCameraUsageDescription: "Optional front-camera eye-contact check during Practice Studio rehearsals. No video is recorded or saved."

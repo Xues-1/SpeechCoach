@@ -1,0 +1,21 @@
+# Signing secrets & build artifacts (NEVER COMMIT)
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.ipa
+*.xcarchive
+build/
+ExportOptions.plist
+Certification files/
+Speeko App Decrytped ipa(include in secret)/
+
+# Generated Xcode project & user state
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+.DS_Store
+.swiftpm/
+
+# Local-only UI inspiration screenshots (never commit)
+ui_reference/
