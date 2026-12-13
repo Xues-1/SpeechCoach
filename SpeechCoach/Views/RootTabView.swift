@@ -60,9 +60,7 @@ struct RootTabView: View {
             }
 
             Tab(AppTab.studio.title, systemImage: AppTab.studio.systemImage, value: AppTab.studio) {
-                StudioShellView(activeDrill: activeDrill) {
-                    activeDrill = nil
-                }
+                PracticeStudioView(activeDrill: $activeDrill)
             }
 
             Tab(AppTab.notecards.title, systemImage: AppTab.notecards.systemImage, value: AppTab.notecards) {
@@ -91,61 +89,6 @@ struct RootTabView: View {
                     showOnboarding = false
                 }
             }
-        }
-    }
-}
-
-private struct StudioShellView: View {
-    let activeDrill: DrillLaunchRequest?
-    let onClearDrill: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                GlassContainer(spacing: DS.Spacing.md) {
-                    VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                        if let drill = activeDrill {
-                            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                                HStack {
-                                    Label(drill.drillType.displayName, systemImage: drill.drillType.systemImage)
-                                        .font(DS.Typography.caption.weight(.semibold))
-                                        .foregroundStyle(DS.Colors.accent)
-                                    Spacer()
-                                    Button("Clear") {
-                                        onClearDrill()
-                                    }
-                                    .font(DS.Typography.caption)
-                                }
-
-                                Text(drill.title)
-                                    .font(DS.Typography.title2)
-
-                                Text(drill.cueText)
-                                    .font(DS.Typography.subheadline)
-                                    .foregroundStyle(.secondary)
-
-                                Divider()
-
-                                Text(drill.promptText)
-                                    .font(DS.Typography.body)
-
-                                Text("Phase 4 will wire the live PracticeStudioView & ScorecardView to this selected drill.")
-                                    .font(DS.Typography.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, DS.Spacing.xs)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(DS.Spacing.lg)
-                            .glassSurface()
-                        } else {
-                            TabPlaceholderCard(tab: .studio)
-                        }
-                    }
-                    .padding(DS.Spacing.md)
-                }
-            }
-            .background(DS.Colors.surfaceBackground)
-            .navigationTitle(AppTab.studio.title)
         }
     }
 }
