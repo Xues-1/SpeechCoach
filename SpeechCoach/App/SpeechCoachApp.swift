@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -6,5 +7,6 @@ struct SpeechCoachApp: App {
         WindowGroup {
             RootTabView()
         }
+        .modelContainer(for: [UserProfile.self, LessonNode.self, PracticeSession.self])
     }
 }
