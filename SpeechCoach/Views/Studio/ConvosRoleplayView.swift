@@ -178,8 +178,7 @@ struct ConvosRoleplayView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                DS.Colors.studioSurface
-                    .ignoresSafeArea()
+                AtmosphericBackground(tint: DS.Colors.cobalt, intensity: 0.18)
 
                 VStack(spacing: DS.Spacing.md) {
                     personaPickerStrip
@@ -193,6 +192,8 @@ struct ConvosRoleplayView: View {
             .preferredColorScheme(.dark)
             .navigationTitle("Convos Roleplay")
             .navigationBarTitleDisplayMode(.inline)
+            .hapticImpact(trigger: isRecordingTurn)
+            .hapticSelection(trigger: selectedPersona)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Close") {
@@ -273,18 +274,22 @@ struct ConvosRoleplayView: View {
                             Image(systemName: persona.systemImage)
                                 .font(.caption.weight(.bold))
                             Text(persona.title)
-                                .font(DS.Typography.caption.weight(.semibold))
-                                .lineLimit(1)
+                                .font(DS.Typography.pillLabel)
+                                .singleLinePill()
                         }
                         .foregroundStyle(isSelected ? .white : .white.opacity(0.75))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(
-                            isSelected ? DS.Colors.accent : Color.white.opacity(0.08),
+                            isSelected ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(DS.Colors.cardFill),
                             in: Capsule()
                         )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(isSelected ? Color.white.opacity(0.24) : DS.Colors.subtleBorder, lineWidth: 1)
+                        )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactilePressButtonStyle())
                     .disabled(userTurnCount > 0 && !isSelected)
                 }
             }
@@ -307,10 +312,11 @@ struct ConvosRoleplayView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.12))
+                        .fill(Color.white.opacity(0.10))
                     Capsule()
-                        .fill(DS.Colors.accent)
+                        .fill(DS.Colors.accentGradient)
                         .frame(width: max(12, geo.size.width * talkTimeRatio))
+                        .animation(DS.Motion.smooth, value: talkTimeRatio)
                 }
             }
             .frame(height: 8)
@@ -381,12 +387,14 @@ struct ConvosRoleplayView: View {
             }
             .padding(DS.Spacing.md)
             .background(
-                isUser ? DS.Colors.accent.opacity(0.35) : Color.white.opacity(0.08),
+                isUser
+                    ? AnyShapeStyle(DS.Colors.accentGradient.opacity(0.32))
+                    : AnyShapeStyle(DS.Colors.cardElevatedFill),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
             )
 
             if !isUser { Spacer(minLength: 44) }
@@ -427,12 +435,12 @@ struct ConvosRoleplayView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 54)
-                    .background(
-                        (isRecordingTurn ? DS.Colors.alertRed : DS.Colors.accent).opacity(0.9),
-                        in: Capsule()
+                    .primaryCapsuleFill(
+                        isRecordingTurn ? DS.Colors.alertGradient : DS.Colors.accentGradient,
+                        glow: isRecordingTurn ? DS.Colors.alertRed : DS.Colors.accent
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactilePressButtonStyle())
                 .disabled(isProcessingTurn || isFinalizingSession)
 
                 if userTurnCount >= 1 && !isRecordingTurn {
@@ -447,12 +455,13 @@ struct ConvosRoleplayView: View {
                             Text("Finish & Score")
                                 .font(DS.Typography.subheadline.weight(.bold))
                                 .foregroundStyle(.white)
+                                .singleLinePill()
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: 54)
                         }
                     }
-                    .background(DS.Colors.optimalGreen.opacity(0.85), in: Capsule())
-                    .buttonStyle(.plain)
+                    .primaryCapsuleFill(DS.Colors.optimalGradient, glow: DS.Colors.optimalGreen)
+                    .buttonStyle(TactilePressButtonStyle())
                     .disabled(isProcessingTurn || isFinalizingSession)
                 }
             }

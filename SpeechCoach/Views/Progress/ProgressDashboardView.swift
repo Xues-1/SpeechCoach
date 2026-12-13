@@ -54,7 +54,7 @@ struct ProgressDashboardView: View {
                     .padding(DS.Spacing.md)
                 }
             }
-            .background(DS.Colors.surfaceBackground)
+            .background(AtmosphericBackground())
             .navigationTitle("Progress")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -123,15 +123,26 @@ struct ProgressDashboardView: View {
             Image(systemName: icon)
                 .font(.headline)
                 .foregroundStyle(tint)
-                .frame(width: 36, height: 36)
-                .background(tint.opacity(0.14), in: Circle())
+                .frame(width: 38, height: 38)
+                .background(
+                    RadialGradient(
+                        colors: [tint.opacity(0.28), tint.opacity(0.10)],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: 22
+                    ),
+                    in: Circle()
+                )
+                .overlay(Circle().strokeBorder(tint.opacity(0.35), lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
                     .font(DS.Typography.hudMetric)
+                    .singleLinePill()
                 Text(title)
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
+                    .singleLinePill()
             }
             Spacer()
         }
@@ -150,12 +161,13 @@ struct ProgressDashboardView: View {
                 if let baseline = baselineSession, let latest = latestSession {
                     let scoreDelta = latest.compositeScore - baseline.compositeScore
                     Text(scoreDelta >= 0 ? "+\(scoreDelta) pts" : "\(scoreDelta) pts")
-                        .font(DS.Typography.caption.weight(.semibold))
+                        .font(DS.Typography.pillLabel)
                         .foregroundStyle(scoreDelta >= 0 ? DS.Colors.optimalGreen : DS.Colors.warningAmber)
+                        .singleLinePill()
                         .padding(.horizontal, DS.Spacing.sm)
                         .padding(.vertical, DS.Spacing.xs)
                         .background(
-                            (scoreDelta >= 0 ? DS.Colors.optimalGreen : DS.Colors.warningAmber).opacity(0.14),
+                            (scoreDelta >= 0 ? DS.Colors.optimalGreen : DS.Colors.warningAmber).opacity(0.16),
                             in: Capsule()
                         )
                 }
@@ -233,10 +245,18 @@ struct ProgressDashboardView: View {
             }
             .padding(.horizontal, DS.Spacing.sm)
             .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-            .glassSurface(cornerRadius: DS.Metrics.pillCornerRadius, interactive: hasAudio)
+            .glassSurface(
+                cornerRadius: DS.Metrics.pillCornerRadius,
+                interactive: hasAudio,
+                tint: isThisPlaying ? DS.Colors.accent : nil
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Metrics.pillCornerRadius, style: .continuous)
+                    .strokeBorder(isThisPlaying ? DS.Colors.cobalt : .clear, lineWidth: 1.5)
+            )
             .opacity(hasAudio ? 1.0 : 0.55)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactilePressButtonStyle())
         .disabled(!hasAudio)
     }
 
@@ -364,6 +384,18 @@ struct ProgressDashboardView: View {
             .chartYScale(domain: minWPM...maxWPM)
             .chartXAxisLabel("Session")
             .chartYAxisLabel("WPM")
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                        .foregroundStyle(Color.white.opacity(0.10))
+                    AxisValueLabel()
+                }
+            }
+            .chartPlotStyle { plotArea in
+                plotArea
+                    .background(Color.white.opacity(0.03))
+                    .cornerRadius(12)
+            }
             .frame(height: 210)
 
             Text("Target pace: 135–150 WPM • Fast warning: >165 WPM")
@@ -398,6 +430,18 @@ struct ProgressDashboardView: View {
             }
             .chartXAxisLabel("Session")
             .chartYAxisLabel("Fillers / min")
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                        .foregroundStyle(Color.white.opacity(0.10))
+                    AxisValueLabel()
+                }
+            }
+            .chartPlotStyle { plotArea in
+                plotArea
+                    .background(Color.white.opacity(0.03))
+                    .cornerRadius(12)
+            }
             .frame(height: 210)
         }
     }
@@ -436,6 +480,18 @@ struct ProgressDashboardView: View {
             .chartYScale(domain: 0...maxPitch)
             .chartXAxisLabel("Session")
             .chartYAxisLabel("Pitch σ (st)")
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                        .foregroundStyle(Color.white.opacity(0.10))
+                    AxisValueLabel()
+                }
+            }
+            .chartPlotStyle { plotArea in
+                plotArea
+                    .background(Color.white.opacity(0.03))
+                    .cornerRadius(12)
+            }
             .frame(height: 210)
 
             Text("Expressive vocal variety band: 2.0–4.5 semitones")
@@ -457,6 +513,18 @@ struct ProgressDashboardView: View {
                 .cornerRadius(4)
             }
             .chartYAxisLabel("Minutes Spoken")
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
+                        .foregroundStyle(Color.white.opacity(0.10))
+                    AxisValueLabel()
+                }
+            }
+            .chartPlotStyle { plotArea in
+                plotArea
+                    .background(Color.white.opacity(0.03))
+                    .cornerRadius(12)
+            }
             .frame(height: 210)
 
             Text("Last 14 days of active speaking practice")
@@ -479,11 +547,13 @@ struct ProgressDashboardView: View {
             } else {
                 ForEach(Array(sessions.prefix(5))) { session in
                     HStack(spacing: DS.Spacing.md) {
+                        let badgeTint = session.compositeScore >= 90 ? DS.Colors.masteryGold : (session.compositeScore >= 75 ? DS.Colors.optimalGreen : DS.Colors.accent)
                         Text("\(session.compositeScore)")
                             .font(DS.Typography.hudMetric)
-                            .foregroundStyle(session.compositeScore >= 90 ? DS.Colors.masteryGold : DS.Colors.accent)
+                            .foregroundStyle(badgeTint)
                             .frame(width: 44, height: 44)
-                            .background(DS.Colors.accent.opacity(0.12), in: Circle())
+                            .background(badgeTint.opacity(0.14), in: Circle())
+                            .overlay(Circle().strokeBorder(badgeTint.opacity(0.45), lineWidth: 1.5))
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(sessionTitle(for: session))

@@ -82,11 +82,25 @@ struct PracticeStudioView: View {
         return [.pace, .pausing, .eloquence, .intonation, .articulation, .wordChoice]
     }
 
+    private var paceAmbientTint: Color {
+        guard isRecording else { return DS.Colors.accent }
+        switch liveMetrics.paceState {
+        case .optimal:
+            return DS.Colors.optimalGreen
+        case .fast, .spike:
+            return DS.Colors.warningAmber
+        case .slow, .calibrating, .silent:
+            return DS.Colors.cobalt
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
-                DS.Colors.studioSurface
-                    .ignoresSafeArea()
+                AtmosphericBackground(
+                    tint: paceAmbientTint,
+                    intensity: isRecording ? 0.24 : 0.14
+                )
 
                 ScrollView(showsIndicators: false) {
                     GlassContainer(spacing: DS.Spacing.md) {
@@ -115,6 +129,8 @@ struct PracticeStudioView: View {
             .preferredColorScheme(.dark)
             .navigationTitle(studioTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .hapticImpact(trigger: isRecording)
+            .hapticSelection(trigger: currentLineIndex)
             .toolbar {
                 if !isRecording {
                     ToolbarItem(placement: .topBarLeading) {
@@ -266,7 +282,7 @@ struct PracticeStudioView: View {
             }
         }()
 
-        return HStack(spacing: 6) {
+        return HStack(spacing: 5) {
             if state == .fast || state == .spike {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption.weight(.bold))
@@ -274,20 +290,21 @@ struct PracticeStudioView: View {
             } else {
                 Circle()
                     .fill(tint)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 7, height: 7)
             }
 
             Text(isRecording && wpmValue > 0 ? "\(wpmValue) WPM" : "-- WPM")
                 .font(DS.Typography.hudMetric)
                 .foregroundStyle(.white)
-                .frame(minWidth: 82, alignment: .leading)
+                .singleLinePill()
 
             Text(label)
                 .font(DS.Typography.caption.weight(.semibold))
                 .foregroundStyle(tint)
+                .singleLinePill()
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
         .glassCapsule()
     }
 
@@ -303,9 +320,10 @@ struct PracticeStudioView: View {
             Text("\(liveMetrics.fillerCount) fillers")
                 .font(DS.Typography.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(liveMetrics.fillerCount > 0 ? DS.Colors.warningAmber : .white.opacity(0.85))
+                .singleLinePill()
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
         .glassCapsule()
     }
 
@@ -315,8 +333,9 @@ struct PracticeStudioView: View {
         return Text("\(elapsed) / \(target)")
             .font(DS.Typography.hudTimer)
             .foregroundStyle(.white.opacity(0.92))
+            .singleLinePill()
             .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             .glassCapsule()
     }
 
@@ -355,13 +374,14 @@ struct PracticeStudioView: View {
                 Text(gazeMonitor.statusLabel)
                     .font(DS.Typography.caption.weight(.medium))
                     .foregroundStyle(gazeMonitor.isEnabled ? .white : .white.opacity(0.75))
+                    .singleLinePill()
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(minHeight: DS.Metrics.minTouchTarget)
             .glassCapsule(interactive: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     // MARK: - Prompt & Spotlight Band
@@ -493,10 +513,10 @@ struct PracticeStudioView: View {
                 .padding(.horizontal, DS.Spacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(DS.Colors.accent.opacity(0.24))
+                        .fill(DS.Colors.accentGradient.opacity(0.24))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(DS.Colors.cobalt.opacity(0.45), lineWidth: 1)
+                                .strokeBorder(DS.Colors.cobalt.opacity(0.50), lineWidth: 1)
                         )
                 )
 
@@ -584,13 +604,12 @@ struct PracticeStudioView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 60)
-                .background(
-                    (isRecording ? DS.Colors.alertRed : DS.Colors.accent).opacity(0.88),
-                    in: Capsule()
+                .primaryCapsuleFill(
+                    isRecording ? DS.Colors.alertGradient : DS.Colors.accentGradient,
+                    glow: isRecording ? DS.Colors.alertRed : DS.Colors.accent
                 )
-                .glassCapsule(interactive: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactilePressButtonStyle())
             .disabled(isStopping)
 
             if !isRecording && (activeDrill != nil || shadowUpgradeText != nil) {

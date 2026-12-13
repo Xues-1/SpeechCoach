@@ -16,6 +16,7 @@ struct ScorecardView: View {
     @State private var expandedMetrics: Set<MetricType> = []
     @State private var activeWordID: UUID?
     @State private var animatedScoreProgress: Double = 0
+    @State private var hasRevealedPassingScore = false
 
     private var scoreTint: Color {
         if result.compositeScore >= 90 {
@@ -45,9 +46,13 @@ struct ScorecardView: View {
                     .padding(DS.Spacing.md)
                 }
             }
-            .background(DS.Colors.surfaceBackground)
+            .background(AtmosphericBackground(tint: scoreTint, intensity: 0.22))
+            .preferredColorScheme(.dark)
             .navigationTitle(drillTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .hapticSuccess(trigger: hasRevealedPassingScore)
+            .hapticSelection(trigger: expandedMetrics)
+            .hapticSelection(trigger: activeWordID)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
@@ -60,6 +65,9 @@ struct ScorecardView: View {
             .task {
                 withAnimation(DS.Motion.bouncy) {
                     animatedScoreProgress = Double(min(100, max(0, result.compositeScore))) / 100.0
+                }
+                if result.compositeScore >= 75 {
+                    hasRevealedPassingScore = true
                 }
                 if result.audioFilename != nil {
                     try? playbackService.load(sessionID: result.sessionID)
@@ -77,49 +85,61 @@ struct ScorecardView: View {
         VStack(spacing: DS.Spacing.md) {
             ZStack {
                 Circle()
-                    .stroke(Color.primary.opacity(0.10), lineWidth: 14)
+                    .fill(
+                        RadialGradient(
+                            colors: [scoreTint.opacity(0.22), Color.clear],
+                            center: .center,
+                            startRadius: 24,
+                            endRadius: 96
+                        )
+                    )
+                    .frame(width: 184, height: 184)
+
+                Circle()
+                    .stroke(Color.white.opacity(0.10), lineWidth: 14)
 
                 Circle()
                     .trim(from: 0, to: animatedScoreProgress)
                     .stroke(
-                        scoreTint,
+                        AngularGradient(
+                            colors: [scoreTint.opacity(0.75), scoreTint, .white.opacity(0.85), scoreTint],
+                            center: .center
+                        ),
                         style: StrokeStyle(lineWidth: 14, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
+                    .shadow(color: scoreTint.opacity(0.42), radius: 10)
 
                 VStack(spacing: 2) {
                     Text("\(result.compositeScore)")
-                        .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(DS.Typography.heroScore)
                         .foregroundStyle(.primary)
                     Text(result.compositeScore >= 90 ? "Mastery" : (result.compositeScore >= 75 ? "Passing" : "Keep Going"))
                         .font(DS.Typography.caption.weight(.semibold))
                         .foregroundStyle(scoreTint)
                 }
             }
-            .frame(width: 144, height: 144)
+            .frame(width: 152, height: 152)
 
             HStack(spacing: DS.Spacing.sm) {
                 Label("+\(xpEarned) XP", systemImage: "star.fill")
-                    .font(DS.Typography.caption.weight(.bold))
+                    .font(DS.Typography.pillLabel)
                     .foregroundStyle(DS.Colors.masteryGold)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .singleLinePill()
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
 
                 Label("\(Int(result.wpm.rounded())) WPM", systemImage: "speedometer")
-                    .font(DS.Typography.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .font(DS.Typography.pillLabel)
+                    .singleLinePill()
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
 
                 Label(formattedTime(result.durationSeconds), systemImage: "clock")
-                    .font(DS.Typography.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .font(DS.Typography.pillLabel)
+                    .singleLinePill()
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .glassCapsule()
@@ -154,7 +174,7 @@ struct ScorecardView: View {
             Spacer(minLength: 0)
         }
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
     }
 
     // MARK: - Expandable Metric Rows
@@ -207,14 +227,16 @@ struct ScorecardView: View {
 
                     if dimension.needsAttention {
                         Text("!")
-                            .font(.subheadline.weight(.heavy))
-                            .foregroundStyle(DS.Colors.alertRed)
-                            .padding(.horizontal, 6)
+                            .font(.caption.weight(.heavy))
+                            .foregroundStyle(.white)
+                            .frame(width: 20, height: 20)
+                            .background(DS.Colors.alertRed, in: Circle())
                     }
 
                     Text(dimension.statusLabel)
-                        .font(DS.Typography.caption.weight(.semibold))
+                        .font(DS.Typography.pillLabel)
                         .foregroundStyle(dimension.needsAttention ? DS.Colors.warningAmber : DS.Colors.optimalGreen)
+                        .singleLinePill()
 
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.bold))
@@ -246,7 +268,7 @@ struct ScorecardView: View {
             }
         }
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
     }
 
     private var fillerBarsView: some View {
@@ -264,10 +286,16 @@ struct ScorecardView: View {
                     let fillRatio = CGFloat(count) / CGFloat(maxCount)
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color.primary.opacity(0.08))
+                            .fill(Color.white.opacity(0.08))
 
                         Capsule()
-                            .fill(DS.Colors.warningAmber.opacity(0.85))
+                            .fill(
+                                LinearGradient(
+                                    colors: [DS.Colors.warningAmber, DS.Colors.warningAmber.opacity(0.65)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: max(28, geo.size.width * fillRatio))
 
                         HStack {
@@ -319,7 +347,7 @@ struct ScorecardView: View {
             flagLegend
         }
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
     }
 
     private var audioTransportBar: some View {
@@ -395,17 +423,25 @@ struct ScorecardView: View {
             Text(word.text)
                 .font(DS.Typography.subheadline.weight(word.flags.isEmpty ? .regular : .semibold))
                 .foregroundStyle(isActive ? .white : (chipTint ?? .primary))
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 9)
                 .padding(.vertical, 6)
                 .frame(minHeight: 34)
                 .background(
                     isActive
-                        ? DS.Colors.accent
-                        : (chipTint?.opacity(0.16) ?? Color.primary.opacity(0.05)),
+                        ? AnyShapeStyle(DS.Colors.accentGradient)
+                        : AnyShapeStyle(chipTint?.opacity(0.18) ?? Color.white.opacity(0.06)),
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            isActive ? Color.white.opacity(0.45) : (chipTint?.opacity(0.35) ?? Color.white.opacity(0.08)),
+                            lineWidth: 0.75
+                        )
+                )
+                .shadow(color: isActive ? DS.Colors.accent.opacity(0.45) : .clear, radius: 6)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     private var flagLegend: some View {
@@ -464,12 +500,15 @@ struct ScorecardView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 48)
-                    .background(DS.Colors.cobalt, in: Capsule())
+                    .primaryCapsuleFill(
+                        LinearGradient(colors: [DS.Colors.cobalt, DS.Colors.accent], startPoint: .leading, endPoint: .trailing),
+                        glow: DS.Colors.cobalt
+                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactilePressButtonStyle())
         }
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: hasFix ? DS.Colors.alertRed : DS.Colors.optimalGreen)
     }
 
     private var bottomActionBar: some View {
@@ -485,7 +524,7 @@ struct ScorecardView: View {
                     .frame(minHeight: 52)
                     .glassCapsule(interactive: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactilePressButtonStyle())
 
             Button {
                 playbackService.stop()
@@ -496,9 +535,9 @@ struct ScorecardView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 52)
-                    .background(DS.Colors.accent, in: Capsule())
+                    .primaryCapsuleFill()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactilePressButtonStyle())
         }
         .padding(.bottom, DS.Spacing.lg)
     }

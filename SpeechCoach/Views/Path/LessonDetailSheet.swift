@@ -18,7 +18,8 @@ struct LessonDetailSheet: View {
                 }
                 .padding(DS.Spacing.md)
             }
-            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
+            .background(AtmosphericBackground())
+            .preferredColorScheme(.dark)
             .navigationTitle(drill.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -40,26 +41,29 @@ struct LessonDetailSheet: View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             HStack(spacing: DS.Spacing.sm) {
                 Label(drill.drillType.displayName, systemImage: drill.drillType.systemImage)
-                    .font(DS.Typography.caption.weight(.semibold))
-                    .foregroundStyle(DS.Colors.accent)
+                    .font(DS.Typography.pillLabel)
+                    .foregroundStyle(DS.Colors.cobalt)
+                    .singleLinePill()
                     .padding(.horizontal, DS.Spacing.sm)
                     .padding(.vertical, 6)
                     .glassCapsule()
 
                 if let unit = drill.unitNumber {
                     Text("Unit \(unit)")
-                        .font(DS.Typography.caption.weight(.semibold))
+                        .font(DS.Typography.pillLabel)
                         .foregroundStyle(.secondary)
+                        .singleLinePill()
                         .padding(.horizontal, DS.Spacing.sm)
                         .padding(.vertical, 6)
                         .glassCapsule()
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Label(formattedDuration, systemImage: "timer")
                     .font(DS.Typography.hudTimer)
                     .foregroundStyle(.secondary)
+                    .singleLinePill()
             }
 
             Text(drill.subtitle)
@@ -101,7 +105,7 @@ struct LessonDetailSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: DS.Colors.warningAmber)
     }
 
     private var gradedMetricsSection: some View {
@@ -141,7 +145,7 @@ struct LessonDetailSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.md)
-        .glassSurface()
+        .glassSurface(tint: DS.Colors.warningAmber)
     }
 
     private var formattedPromptText: Text {
@@ -173,18 +177,20 @@ struct LessonDetailSheet: View {
                 Label(drill.isLocked ? "Locked" : "Start Drill in Studio", systemImage: drill.isLocked ? "lock.fill" : "mic.fill")
                     .font(DS.Typography.headline)
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                    .background(
-                        drill.isLocked ? Color.secondary.opacity(0.4) : DS.Colors.accent,
-                        in: Capsule()
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .modifier(LaunchButtonFillModifier(isLocked: drill.isLocked))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactilePressButtonStyle())
             .disabled(drill.isLocked)
         }
         .padding(.horizontal, DS.Spacing.md)
         .padding(.vertical, DS.Spacing.sm)
-        .background(.ultraThinMaterial)
+        .background(DS.Colors.canvasBase.opacity(0.88))
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(DS.Colors.subtleBorder)
+                .frame(height: 0.5)
+        }
     }
 
     private var formattedDuration: String {
@@ -193,5 +199,17 @@ struct LessonDetailSheet: View {
             return mins == 1 ? "60s" : "\(mins) min"
         }
         return "\(drill.targetDurationSeconds)s"
+    }
+}
+
+private struct LaunchButtonFillModifier: ViewModifier {
+    let isLocked: Bool
+
+    func body(content: Content) -> some View {
+        if isLocked {
+            content.background(Color.white.opacity(0.12), in: Capsule())
+        } else {
+            content.primaryCapsuleFill()
+        }
     }
 }

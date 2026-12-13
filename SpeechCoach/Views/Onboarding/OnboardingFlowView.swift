@@ -128,8 +128,14 @@ struct OnboardingFlowView: View {
                     .padding(.horizontal, DS.Spacing.md)
                     .padding(.bottom, DS.Spacing.md)
             }
-            .background(DS.Colors.surfaceBackground.ignoresSafeArea())
+            .background(AtmosphericBackground())
+            .preferredColorScheme(.dark)
             .navigationBarTitleDisplayMode(.inline)
+            .hapticSelection(trigger: profile.context)
+            .hapticSelection(trigger: profile.selectedTrack)
+            .hapticSelection(trigger: profile.coachTone)
+            .hapticImpact(trigger: recorder.phase == .recording)
+            .hapticSuccess(trigger: recorder.phase == .completed)
             .onAppear {
                 var comps = DateComponents()
                 comps.hour = profile.preferredReminderHour
@@ -168,8 +174,9 @@ struct OnboardingFlowView: View {
             HStack(spacing: DS.Spacing.xs) {
                 ForEach(0..<totalSteps, id: \.self) { index in
                     Capsule()
-                        .fill(index <= currentStep ? DS.Colors.accent : DS.Colors.subtleBorder)
+                        .fill(index <= currentStep ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(DS.Colors.subtleBorder))
                         .frame(height: 6)
+                        .shadow(color: index <= currentStep ? DS.Colors.accent.opacity(0.45) : .clear, radius: 4, y: 1)
                         .animation(DS.Motion.snappy, value: currentStep)
                 }
             }
@@ -177,6 +184,7 @@ struct OnboardingFlowView: View {
             Text("\(currentStep + 1)/\(totalSteps)")
                 .font(DS.Typography.hudTimer)
                 .foregroundStyle(.secondary)
+                .singleLinePill()
                 .frame(minWidth: DS.Metrics.minTouchTarget, alignment: .trailing)
         }
     }
@@ -244,13 +252,16 @@ struct OnboardingFlowView: View {
                             }
                             .padding(DS.Spacing.md)
                             .frame(minHeight: DS.Metrics.minTouchTarget)
-                            .glassSurface(interactive: true)
+                            .glassSurface(interactive: true, tint: profile.context == item ? DS.Colors.accent : nil)
                             .overlay(
                                 RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                                    .strokeBorder(profile.context == item ? DS.Colors.accent : .clear, lineWidth: 2)
+                                    .strokeBorder(
+                                        profile.context == item ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(Color.clear),
+                                        lineWidth: 1.75
+                                    )
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TactilePressButtonStyle())
                     }
                 }
             }
@@ -296,13 +307,16 @@ struct OnboardingFlowView: View {
                             }
                             .padding(DS.Spacing.md)
                             .frame(minHeight: DS.Metrics.minTouchTarget, alignment: .leading)
-                            .glassSurface(interactive: true)
+                            .glassSurface(interactive: true, tint: profile.selectedTrack == track ? DS.Colors.accent : nil)
                             .overlay(
                                 RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                                    .strokeBorder(profile.selectedTrack == track ? DS.Colors.accent : .clear, lineWidth: 2)
+                                    .strokeBorder(
+                                        profile.selectedTrack == track ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(Color.clear),
+                                        lineWidth: 1.75
+                                    )
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TactilePressButtonStyle())
                     }
                 }
             }
@@ -378,13 +392,16 @@ struct OnboardingFlowView: View {
                         }
                         .padding(DS.Spacing.md)
                         .frame(minHeight: DS.Metrics.minTouchTarget)
-                        .glassSurface(interactive: true)
+                        .glassSurface(interactive: true, tint: profile.coachTone == tone ? DS.Colors.accent : nil)
                         .overlay(
                             RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                                .strokeBorder(profile.coachTone == tone ? DS.Colors.accent : .clear, lineWidth: 2)
+                                .strokeBorder(
+                                    profile.coachTone == tone ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(Color.clear),
+                                    lineWidth: 1.75
+                                )
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactilePressButtonStyle())
                 }
             }
         }
@@ -467,9 +484,10 @@ struct OnboardingFlowView: View {
                 Text(String(format: "0:%02d", recorder.remainingSeconds))
                     .font(DS.Typography.hudTimer)
                     .foregroundStyle(.white)
+                    .singleLinePill()
                     .padding(.horizontal, DS.Spacing.md)
                     .padding(.vertical, DS.Spacing.xs)
-                    .background(Color.white.opacity(0.12), in: Capsule())
+                    .glassCapsule()
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
@@ -484,12 +502,23 @@ struct OnboardingFlowView: View {
 
             ZStack {
                 Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [DS.Colors.accent.opacity(recorder.phase == .recording ? 0.30 : 0.14), Color.clear],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: 68
+                        )
+                    )
+                    .frame(width: 132, height: 132)
+
+                Circle()
                     .stroke(Color.white.opacity(0.12), lineWidth: 6)
                     .frame(width: 96, height: 96)
 
                 Circle()
                     .trim(from: 0, to: recorder.progress)
-                    .stroke(DS.Colors.cobalt, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .stroke(DS.Colors.accentGradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .frame(width: 96, height: 96)
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.15), value: recorder.progress)
@@ -523,17 +552,21 @@ struct OnboardingFlowView: View {
                     Text(recorder.phase == .recording ? "Finish Baseline Now" : "Start 60s Baseline")
                         .font(DS.Typography.headline)
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                        .background(
-                            recorder.phase == .recording ? DS.Colors.alertRed : DS.Colors.accent,
-                            in: Capsule()
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .primaryCapsuleFill(
+                            recorder.phase == .recording ? DS.Colors.alertGradient : DS.Colors.accentGradient,
+                            glow: recorder.phase == .recording ? DS.Colors.alertRed : DS.Colors.accent
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactilePressButtonStyle())
             }
         }
         .padding(DS.Spacing.lg)
         .background(DS.Colors.studioSurface, in: RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
+                .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
+        )
         .onChange(of: recorder.phase) { _, newPhase in
             if newPhase == .completed {
                 persistBaselineIfNeeded()
@@ -549,7 +582,7 @@ struct OnboardingFlowView: View {
                     .foregroundStyle(DS.Colors.optimalGreen)
                 Spacer()
                 Text("\(result.compositeScore)")
-                    .font(DS.Typography.hudMetric)
+                    .font(DS.Typography.heroScore)
                     .foregroundStyle(DS.Colors.accent)
             }
 
@@ -600,10 +633,11 @@ struct OnboardingFlowView: View {
             Text(recorder.metrics.isCalibrating ? "Calibrating..." : "\(wpm) WPM")
                 .font(DS.Typography.hudTimer)
                 .foregroundStyle(.white)
+                .singleLinePill()
         }
         .padding(.horizontal, DS.Spacing.sm)
         .padding(.vertical, 6)
-        .background(Color.white.opacity(0.12), in: Capsule())
+        .glassCapsule()
     }
 
     // MARK: - Footer
@@ -619,10 +653,10 @@ struct OnboardingFlowView: View {
                     Text("Continue")
                         .font(DS.Typography.headline)
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                        .background(DS.Colors.accent, in: Capsule())
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .primaryCapsuleFill()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactilePressButtonStyle())
             } else if recorder.phase == .completed {
                 Button {
                     profile.hasCompletedOnboarding = true
@@ -632,10 +666,10 @@ struct OnboardingFlowView: View {
                     Text("Enter My Skill Path")
                         .font(DS.Typography.headline)
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                        .background(DS.Colors.optimalGreen, in: Capsule())
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .primaryCapsuleFill(DS.Colors.optimalGradient, glow: DS.Colors.optimalGreen)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactilePressButtonStyle())
             } else if recorder.phase == .ready {
                 Button {
                     profile.hasCompletedOnboarding = true

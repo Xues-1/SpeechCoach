@@ -69,9 +69,12 @@ struct NotecardsView: View {
             .padding(.horizontal, DS.Spacing.md)
             .padding(.bottom, DS.Spacing.md)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(DS.Colors.surfaceBackground)
+            .background(AtmosphericBackground())
             .navigationTitle("Notecards")
             .navigationBarTitleDisplayMode(.inline)
+            .hapticSelection(trigger: currentCardIndex)
+            .hapticSelection(trigger: spotlightLineIndex)
+            .hapticImpact(trigger: isRecording)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -209,9 +212,9 @@ struct NotecardsView: View {
                             .font(DS.Typography.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(DS.Colors.accent, in: Capsule())
+                            .primaryCapsuleFill()
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactilePressButtonStyle())
                 }
                 .padding(.top, DS.Spacing.md)
             }
@@ -235,21 +238,22 @@ struct NotecardsView: View {
                         HStack(spacing: DS.Spacing.xs) {
                             Text(deck.title)
                                 .font(DS.Typography.subheadline.weight(isSelected ? .semibold : .regular))
-                                .lineLimit(1)
+                                .singleLinePill()
                             Text("\(deck.cards.count)")
                                 .font(DS.Typography.caption.monospacedDigit())
                                 .foregroundStyle(isSelected ? .white.opacity(0.85) : .secondary)
+                                .singleLinePill()
                         }
                         .padding(.horizontal, DS.Spacing.md)
                         .frame(minHeight: DS.Metrics.minTouchTarget)
                         .foregroundStyle(isSelected ? .white : .primary)
                         .background(
-                            isSelected ? AnyShapeStyle(DS.Colors.accent) : AnyShapeStyle(Color.clear),
+                            isSelected ? AnyShapeStyle(DS.Colors.accentGradient) : AnyShapeStyle(Color.clear),
                             in: Capsule()
                         )
                         .glassCapsule(interactive: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactilePressButtonStyle())
                 }
             }
             .padding(.vertical, DS.Spacing.xs)
@@ -342,6 +346,18 @@ struct NotecardsView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
 
+            if deck.cards.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(0..<deck.cards.count, id: \.self) { idx in
+                        Capsule()
+                            .fill(idx == currentCardIndex ? DS.Colors.cobalt : Color.white.opacity(0.22))
+                            .frame(width: idx == currentCardIndex ? 16 : 6, height: 6)
+                            .animation(DS.Motion.snappy, value: currentCardIndex)
+                    }
+                }
+                .padding(.bottom, DS.Spacing.xs)
+            }
+
             // Multi-strand Sine Waveform Footer
             SineWaveformFooter(
                 level: isRecording ? liveMetrics.normalizedLevel : 0.08,
@@ -355,8 +371,8 @@ struct NotecardsView: View {
         .background(
             LinearGradient(
                 colors: [
-                    DS.Colors.studioSurface,
-                    DS.Colors.accent.opacity(0.28),
+                    DS.Colors.canvasMid,
+                    DS.Colors.accent.opacity(0.22),
                     DS.Colors.studioSurface
                 ],
                 startPoint: .topLeading,
@@ -366,7 +382,7 @@ struct NotecardsView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: DS.Metrics.cardCornerRadius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                .strokeBorder(DS.Colors.specularBorder, lineWidth: 1)
         )
     }
 
@@ -382,6 +398,7 @@ struct NotecardsView: View {
                         .frame(width: 8, height: 8)
                     Text(isRecording ? "\(Int(liveMetrics.rollingWPM.rounded())) WPM" : "135–150")
                         .font(DS.Typography.hudTimer)
+                        .singleLinePill()
                 }
                 .padding(.horizontal, DS.Spacing.sm)
                 .frame(minHeight: DS.Metrics.minTouchTarget)
@@ -413,14 +430,15 @@ struct NotecardsView: View {
                             .font(DS.Typography.headline)
                     }
                     .foregroundStyle(.white)
+                    .singleLinePill()
                     .padding(.horizontal, DS.Spacing.lg)
                     .frame(minHeight: DS.Metrics.minTouchTarget)
-                    .background(
-                        isRecording ? DS.Colors.alertRed : DS.Colors.accent,
-                        in: Capsule()
+                    .primaryCapsuleFill(
+                        isRecording ? DS.Colors.alertGradient : DS.Colors.accentGradient,
+                        glow: isRecording ? DS.Colors.alertRed : DS.Colors.accent
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactilePressButtonStyle())
                 .disabled(isStopping)
             }
             .padding(DS.Spacing.sm)
@@ -833,7 +851,7 @@ private struct RehearsalSummarySheet: View {
             VStack(spacing: DS.Spacing.lg) {
                 VStack(spacing: DS.Spacing.xs) {
                     Text("\(summary.compositeScore)")
-                        .font(.system(size: 52, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(DS.Typography.heroScore)
                         .foregroundStyle(summary.compositeScore >= 90 ? DS.Colors.masteryGold : DS.Colors.accent)
                     Text("Rehearsal Score • \(summary.deckTitle)")
                         .font(DS.Typography.subheadline)
@@ -860,12 +878,14 @@ private struct RehearsalSummarySheet: View {
                             .font(DS.Typography.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: DS.Metrics.minTouchTarget)
-                            .background(DS.Colors.accent, in: Capsule())
+                            .primaryCapsuleFill()
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactilePressButtonStyle())
                 }
             }
             .padding(DS.Spacing.lg)
+            .background(AtmosphericBackground())
+            .preferredColorScheme(.dark)
             .navigationTitle("Rehearsal Complete")
             .navigationBarTitleDisplayMode(.inline)
         }

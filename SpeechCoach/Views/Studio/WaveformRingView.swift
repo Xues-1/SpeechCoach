@@ -63,6 +63,18 @@ struct WaveformRingView: View {
             let level = Double(metrics.normalizedLevel)
 
             ZStack {
+                // Soft radial backdrop bloom behind the pitch ring
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [activeTint.opacity(isRecording ? 0.24 : 0.10), Color.clear],
+                            center: .center,
+                            startRadius: 12,
+                            endRadius: 86
+                        )
+                    )
+                    .frame(width: 172, height: 172)
+
                 // Multi-strand sine ribbons across horizontal centerline
                 Canvas { context, size in
                     drawSineRibbons(
@@ -85,12 +97,14 @@ struct WaveformRingView: View {
                     Text(centerLabel)
                         .font(DS.Typography.hudMetric)
                         .foregroundStyle(.white)
+                        .singleLinePill()
                         .contentTransition(.numericText())
                     Text(centerSubLabel)
                         .font(DS.Typography.caption.weight(.medium))
                         .foregroundStyle(activeTint.opacity(0.95))
+                        .singleLinePill()
                 }
-                .frame(width: 112, height: 52)
+                .frame(width: 118, height: 52)
             }
         }
         .frame(height: 168)
@@ -134,6 +148,13 @@ struct WaveformRingView: View {
                 }
             }
 
+            // Soft glow pass
+            context.stroke(
+                path,
+                with: .color(activeTint.opacity(strand.opacity * 0.28)),
+                lineWidth: strand.lineWidth * 2.8
+            )
+            // Crisp core pass
             context.stroke(
                 path,
                 with: .color(activeTint.opacity(strand.opacity)),

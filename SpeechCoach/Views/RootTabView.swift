@@ -75,6 +75,9 @@ struct RootTabView: View {
             }
         }
         .tint(DS.Colors.accent)
+        .preferredColorScheme(.dark)
+        .modifier(TabBarMinimizeModifier())
+        .hapticSelection(trigger: selectedTab)
         .task {
             CurriculumSeeder.seedIfNeeded(context: modelContext)
             if let profile = profiles.first, !profile.hasCompletedOnboarding {
@@ -95,6 +98,16 @@ struct RootTabView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+    }
+}
+
+private struct TabBarMinimizeModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }

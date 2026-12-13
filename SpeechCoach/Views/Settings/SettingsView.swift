@@ -29,14 +29,23 @@ struct SettingsView: View {
             Form {
                 if let profile {
                     aiCoachSection(profile: profile)
+                        .listRowBackground(DS.Colors.cardFill)
                     geminiKeychainSection
+                        .listRowBackground(DS.Colors.cardFill)
                     coachingPreferencesSection(profile: profile)
+                        .listRowBackground(DS.Colors.cardFill)
                     customFillersSection(profile: profile)
+                        .listRowBackground(DS.Colors.cardFill)
                     storageSection(profile: profile)
+                        .listRowBackground(DS.Colors.cardFill)
                 } else {
                     ContentUnavailableView("No Profile Found", systemImage: "person.crop.circle.badge.exclamationmark")
+                        .listRowBackground(DS.Colors.cardFill)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(AtmosphericBackground())
+            .preferredColorScheme(.dark)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -76,8 +85,15 @@ struct SettingsView: View {
                 Label("Apple Intelligence", systemImage: "apple.intelligence")
                 Spacer()
                 Text(appleStatusText)
-                    .font(DS.Typography.caption)
+                    .font(DS.Typography.pillLabel)
                     .foregroundStyle(appleStatusText.contains("Available") ? DS.Colors.optimalGreen : .secondary)
+                    .singleLinePill()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        (appleStatusText.contains("Available") ? DS.Colors.optimalGreen : Color.white.opacity(0.12)).opacity(0.16),
+                        in: Capsule()
+                    )
             }
         } header: {
             Text("3-Tier AI Coach")
