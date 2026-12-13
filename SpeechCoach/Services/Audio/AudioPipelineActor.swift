@@ -99,7 +99,7 @@ private struct UncheckedBufferBox: @unchecked Sendable {
 /// Bridges the real-time `AVAudioEngine` render thread to `SFSpeechRecognizer`,
 /// a serial `AVAudioFile` writer queue, and `AudioPipelineActor` without data races.
 private final class AudioTapBridge: @unchecked Sendable {
-    private struct State {
+    private struct State: @unchecked Sendable {
         var isActive: Bool = false
         var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
         var frameContinuation: AsyncStream<AudioFramePacket>.Continuation?
